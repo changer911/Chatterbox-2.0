@@ -50,7 +50,7 @@ describe('Dopes currency & store logic', () => {
   });
 
   it('prevents purchase when Dopes balance is too low and buys/equips when sufficient', () => {
-    assert.equal(STORE_DESIGNS.length, 24);
+    assert.equal(STORE_DESIGNS.length, 25);
     const initial: DopeWalletState = {
       dopes: 30,
       sentMessagesCount: 30,
@@ -125,9 +125,9 @@ describe('Dopes currency & store logic', () => {
     assert.equal(bought.nextState.equippedDesignId, 'design-soul-leaving-body');
   });
 
-  it('includes 10 Dynamic Island themes (6 at 100 Dopes + 4 new at 110 Dopes) and preserves equipped avatar decoration', () => {
+  it('includes 11 Dynamic Island themes (6 at 100 Dopes + 5 at 110 Dopes including Christmas Stockings) and preserves equipped avatar decoration', () => {
     const islandDesigns = STORE_DESIGNS.filter((d) => d.category === 'Dynamic Island');
-    assert.equal(islandDesigns.length, 10);
+    assert.equal(islandDesigns.length, 11);
     const islandIds = islandDesigns.map((d) => d.id);
     assert.ok(islandIds.includes('island-ink-companions'));
     assert.ok(islandIds.includes('island-dark-knight'));
@@ -136,6 +136,7 @@ describe('Dopes currency & store logic', () => {
     assert.ok(islandIds.includes('island-cherry-blossom'));
     assert.ok(islandIds.includes('island-deep-forest'));
     assert.ok(islandIds.includes('island-midnight-voyager'));
+    assert.ok(islandIds.includes('island-christmas-stockings'));
     assert.ok(!islandIds.includes('island-neon-emerald'));
     assert.ok(!islandIds.includes('island-cosmic-streaks'));
     const expected110 = new Set([
@@ -143,6 +144,7 @@ describe('Dopes currency & store logic', () => {
       'island-cherry-blossom',
       'island-deep-forest',
       'island-midnight-voyager',
+      'island-christmas-stockings',
     ]);
     for (const d of islandDesigns) {
       assert.equal(d.price, expected110.has(d.id) ? 110 : 100);

@@ -216,7 +216,11 @@ export function DopesStoreView({
           </div>
 
           {previewingIsland ? (
-            <div className="my-6 py-2 flex items-center justify-center">
+            <div
+              className={`my-6 py-2 flex items-center justify-center ${
+                previewDesignObj.id === 'island-christmas-stockings' ? 'pb-14 pt-2' : ''
+              }`}
+            >
               <DynamicIslandShell
                 themeId={previewDesignObj.id}
                 width={204}
@@ -352,7 +356,13 @@ export function DopesStoreView({
 
                 <div
                   className={`h-36 rounded-xl mb-4 flex items-center justify-center relative ${
-                    isNameplate ? 'px-2.5 overflow-hidden' : isIsland ? 'px-4 py-3 overflow-visible' : 'overflow-visible'
+                    isNameplate
+                      ? 'px-2.5 overflow-hidden'
+                      : isIsland
+                        ? design.id === 'island-christmas-stockings'
+                          ? 'px-4 pt-2 pb-12 overflow-visible'
+                          : 'px-4 py-3 overflow-visible'
+                        : 'overflow-visible'
                   }`}
                   style={{
                     background: design.accent,

@@ -305,7 +305,31 @@
   }
 }
 
-/* Custom Doomsday Avengers "A" Cursor rules are injected via DOOMSDAY_CURSOR_URL / DOOMSDAY_POINTER_URL in App.tsx */
+/* Christmas Update custom sweater cursor (clean transparent RGBA PNG + 2x HiDPI variant) */
+.christmas-sweater-cursor,
+.christmas-sweater-cursor button,
+.christmas-sweater-cursor a,
+.christmas-sweater-cursor label,
+.christmas-sweater-cursor [role="button"],
+.christmas-sweater-cursor [role="tab"],
+.christmas-sweater-cursor select {
+  cursor: url("/assets/christmas-sweater-cursor.png") 6 4, auto;
+  cursor: image-set(
+    url("/assets/christmas-sweater-cursor.png") 1x,
+    url("/assets/christmas-sweater-cursor-2x.png") 2x
+  ) 6 4, auto;
+}
+
+.christmas-sweater-cursor input[type="text"],
+.christmas-sweater-cursor input[type="password"],
+.christmas-sweater-cursor input[type="search"],
+.christmas-sweater-cursor input[type="url"],
+.christmas-sweater-cursor input[type="email"],
+.christmas-sweater-cursor input[type="number"],
+.christmas-sweater-cursor textarea,
+.christmas-sweater-cursor [contenteditable="true"] {
+  cursor: text;
+}
 
 /* ===== Keyframe animations ===== */
 

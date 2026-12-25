@@ -30,6 +30,7 @@ interface MusicHubViewProps {
   onShareToChat?: (item: MusicItem) => Promise<void>;
   onMinimizeToChat: () => void;
   onCloseTrack: () => void;
+  embedded?: boolean;
 }
 
 type HubTab = MusicProvider | 'saved';
@@ -42,6 +43,7 @@ export function MusicHubView({
   onShareToChat,
   onMinimizeToChat,
   onCloseTrack,
+  embedded = false,
 }: MusicHubViewProps) {
   const [tab, setTab] = useState<HubTab>(currentTrack?.provider ?? 'spotify');
   const [inputValue, setInputValue] = useState('');
@@ -140,7 +142,7 @@ export function MusicHubView({
   return (
     <div
       data-testid="music-hub-view"
-      className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden ios-liquid-panel rounded-none md:rounded-2xl border-0 md:border border-emerald-400/25"
+      className={`flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden ${embedded ? '' : 'ios-liquid-panel rounded-none md:rounded-2xl border-0 md:border border-emerald-400/25'}`}
       style={{
         background:
           'linear-gradient(155deg, rgba(10, 26, 20, 0.94) 0%, rgba(12, 20, 32, 0.92) 55%, rgba(20, 14, 34, 0.94) 100%)',
@@ -149,14 +151,16 @@ export function MusicHubView({
       {/* Header */}
       <header className="px-4 sm:px-6 py-3.5 border-b border-white/10 flex flex-wrap items-center justify-between gap-3 shrink-0">
         <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={onMinimizeToChat}
-            className="h-9 px-3 rounded-xl bg-white/8 hover:bg-white/14 border border-white/15 text-[#eef5ec] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Chat</span>
-          </button>
+          {!embedded && (
+            <button
+              type="button"
+              onClick={onMinimizeToChat}
+              className="h-9 px-3 rounded-xl bg-white/8 hover:bg-white/14 border border-white/15 text-[#eef5ec] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Chat</span>
+            </button>
+          )}
           <div>
             <h1 className="text-base sm:text-lg font-black text-[#eef5ec] flex items-center gap-2">
               <Music2 className="w-4 h-4 text-[#1db954]" />

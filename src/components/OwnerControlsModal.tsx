@@ -47,6 +47,7 @@ interface OwnerControlsModalProps {
     targetUserId: string,
     opts: { permanentOwner?: boolean; modDurationMinutes?: number | null },
   ) => Promise<{ ok: boolean; message?: string; profile?: Profile }>;
+  embeddedTab?: 'abuse' | 'roles';
 }
 
 const DURATION_PRESETS = [
@@ -81,8 +82,11 @@ export function OwnerControlsModal({
   onClearBroadcast,
   onFetchUsers,
   onSetUserRole,
+  embeddedTab,
 }: OwnerControlsModalProps) {
-  const [tab, setTab] = useState<'abuse' | 'roles'>('abuse');
+  const [internalTab, setInternalTab] = useState<'abuse' | 'roles'>('abuse');
+  const tab = embeddedTab ?? internalTab;
+  const setTab = setInternalTab;
 
   // Admin Abuse scheduler state
   const [title, setTitle] = useState('Admin Abuse Party');
@@ -146,13 +150,13 @@ export function OwnerControlsModal({
   }, [open, tab, onFetchUsers]);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || embeddedTab) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
+  }, [open, onClose, embeddedTab]);
 
   if (!open || !isOwnerProfile(currentProfile)) return null;
 
@@ -285,85 +289,9 @@ export function OwnerControlsModal({
     );
   });
 
-  return (
-    <div
-      className="fixed inset-0 z-[130] bg-black/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6"
-      onClick={onClose}
-      role="presentation"
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label="Owner Controls"
-        data-testid="owner-controls-modal"
-        className="ios-liquid-panel ios-spring-pop w-full max-w-2xl max-h-[88vh] flex flex-col rounded-2xl border border-purple-400/40 shadow-2xl overflow-hidden text-[#eef5ec]"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Header */}
-        <div
-          className="px-5 py-4 border-b border-purple-400/30 flex items-center justify-between gap-3 shrink-0"
-          style={{
-            background:
-              'linear-gradient(135deg, rgba(44, 18, 72, 0.85) 0%, rgba(12, 40, 24, 0.92) 100%)',
-          }}
-        >
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-xl bg-purple-500/20 border border-purple-400/45 flex items-center justify-center shrink-0">
-              <Crown className="w-5 h-5 text-[#fde047]" />
-            </div>
-            <div className="min-w-0">
-              <h2 className="text-base font-bold text-[#eef5ec] truncate">
-                Owner Controls & Admin Abuse
-              </h2>
-              <p className="text-xs text-purple-200/80 truncate">
-                Schedule Disco Party events and assign Owner or Timed Mod roles
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close owner controls"
-            data-testid="owner-controls-close-btn"
-            className="w-9 h-9 rounded-xl flex items-center justify-center text-[#b9c7b5] hover:text-white hover:bg-white/10 transition-colors shrink-0"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
-        {/* Tabs */}
-        <div className="px-5 py-2.5 border-b border-[#309C48]/30 flex items-center gap-2 bg-[#0a1610]/90 shrink-0">
-          <button
-            type="button"
-            data-testid="owner-tab-abuse"
-            onClick={() => setTab('abuse')}
-            className={`iphone-glass-btn px-3.5 py-1.5 rounded-full text-xs font-bold flex items-center gap-1.5 ${
-              tab === 'abuse'
-                ? 'iphone-glass-btn-active text-white'
-                : 'iphone-glass-btn-subtle text-[#b9c7b5]'
-            }`}
-          >
-            <Disc3 className="w-3.5 h-3.5 text-[#c084fc]" />
-            <span>Admin Abuse 🪩</span>
-          </button>
-          <button
-            type="button"
-            data-testid="owner-tab-roles"
-            onClick={() => setTab('roles')}
-            className={`iphone-glass-btn px-3.5 py-1.5 rounded-full text-xs font-bold flex items-center gap-1.5 ${
-              tab === 'roles'
-                ? 'iphone-glass-btn-active text-white'
-                : 'iphone-glass-btn-subtle text-[#b9c7b5]'
-            }`}
-          >
-            <Shield className="w-3.5 h-3.5 text-[#fde047]" />
-            <span>Roles & Access</span>
-          </button>
-        </div>
-
-        {/* Body */}
-        <div className="flex-1 min-h-0 overflow-y-auto p-5 space-y-5">
-          {tab === 'abuse' ? (
+  const contentBody = (
+    <div className={embeddedTab ? 'p-5 space-y-5' : 'flex-1 min-h-0 overflow-y-auto p-5 space-y-5'}>
+      {tab === 'abuse' ? (
             <>
               {/* Current status card */}
               <div
@@ -775,6 +703,89 @@ export function OwnerControlsModal({
             </div>
           )}
         </div>
+  );
+
+  if (embeddedTab) {
+    return contentBody;
+  }
+
+  return (
+    <div
+      className="fixed inset-0 z-[130] bg-black/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6"
+      onClick={onClose}
+      role="presentation"
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Owner Controls"
+        data-testid="owner-controls-modal"
+        className="ios-liquid-panel ios-spring-pop w-full max-w-2xl max-h-[88vh] flex flex-col rounded-2xl border border-purple-400/40 shadow-2xl overflow-hidden text-[#eef5ec]"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Header */}
+        <div
+          className="px-5 py-4 border-b border-purple-400/30 flex items-center justify-between gap-3 shrink-0"
+          style={{
+            background:
+              'linear-gradient(135deg, rgba(44, 18, 72, 0.85) 0%, rgba(12, 40, 24, 0.92) 100%)',
+          }}
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-xl bg-purple-500/20 border border-purple-400/45 flex items-center justify-center shrink-0">
+              <Crown className="w-5 h-5 text-[#fde047]" />
+            </div>
+            <div className="min-w-0">
+              <h2 className="text-base font-bold text-[#eef5ec] truncate">
+                Owner Controls &amp; Admin Abuse
+              </h2>
+              <p className="text-xs text-purple-200/80 truncate">
+                Schedule Disco Party events and assign Owner or Timed Mod roles
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close owner controls"
+            data-testid="owner-controls-close-btn"
+            className="w-9 h-9 rounded-xl flex items-center justify-center text-[#b9c7b5] hover:text-white hover:bg-white/10 transition-colors shrink-0"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        {/* Tabs */}
+        <div className="px-5 py-2.5 border-b border-[#309C48]/30 flex items-center gap-2 bg-[#0a1610]/90 shrink-0">
+          <button
+            type="button"
+            data-testid="owner-tab-abuse"
+            onClick={() => setTab('abuse')}
+            className={`iphone-glass-btn px-3.5 py-1.5 rounded-full text-xs font-bold flex items-center gap-1.5 ${
+              tab === 'abuse'
+                ? 'iphone-glass-btn-active text-white'
+                : 'iphone-glass-btn-subtle text-[#b9c7b5]'
+            }`}
+          >
+            <Disc3 className="w-3.5 h-3.5 text-[#c084fc]" />
+            <span>Admin Abuse</span>
+          </button>
+          <button
+            type="button"
+            data-testid="owner-tab-roles"
+            onClick={() => setTab('roles')}
+            className={`iphone-glass-btn px-3.5 py-1.5 rounded-full text-xs font-bold flex items-center gap-1.5 ${
+              tab === 'roles'
+                ? 'iphone-glass-btn-active text-white'
+                : 'iphone-glass-btn-subtle text-[#b9c7b5]'
+            }`}
+          >
+            <Shield className="w-3.5 h-3.5 text-[#fde047]" />
+            <span>Roles &amp; Access</span>
+          </button>
+        </div>
+
+        {contentBody}
       </div>
     </div>
   );

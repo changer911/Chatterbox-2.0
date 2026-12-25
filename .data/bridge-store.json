@@ -1,0 +1,98 @@
+{
+  "bridges": {
+    "10000000-0000-0000-0000-000000000001": {
+      "userId": "10000000-0000-0000-0000-000000000001",
+      "bridgeId": "br_f670e3c77d895ba6f301",
+      "secretHash": "19651815614461fb8591a27bceac6318383c8a54583cdd5cffbf21f858cfd1d7",
+      "phoneNumber": null,
+      "phoneVerified": false,
+      "phoneOtpHash": null,
+      "phoneOtpExpiresAt": null,
+      "phoneOtpAttempts": 0,
+      "platforms": {
+        "whatsapp": {
+          "enabled": false,
+          "handle": "",
+          "label": "WhatsApp",
+          "lastReceivedAt": null
+        },
+        "discord": {
+          "enabled": false,
+          "handle": "",
+          "label": "Discord",
+          "lastReceivedAt": null
+        },
+        "replit": {
+          "enabled": false,
+          "handle": "",
+          "label": "Replit",
+          "lastReceivedAt": null
+        }
+      },
+      "updatedAt": "2026-12-24T12:37:26.747Z"
+    },
+    "4fa1e003-2386-4aaf-ac6e-6133ed9aa263": {
+      "userId": "4fa1e003-2386-4aaf-ac6e-6133ed9aa263",
+      "bridgeId": "br_c5e393515442f373dcb1",
+      "secretHash": "809ae03342cfe9f45a4e805608115d6bfdbd2464ea6d57988b811386443d8654",
+      "phoneNumber": null,
+      "phoneVerified": false,
+      "phoneOtpHash": null,
+      "phoneOtpExpiresAt": null,
+      "phoneOtpAttempts": 0,
+      "platforms": {
+        "whatsapp": {
+          "enabled": false,
+          "handle": "",
+          "label": "WhatsApp",
+          "lastReceivedAt": null
+        },
+        "discord": {
+          "enabled": false,
+          "handle": "",
+          "label": "Discord",
+          "lastReceivedAt": null
+        },
+        "replit": {
+          "enabled": false,
+          "handle": "",
+          "label": "Replit",
+          "lastReceivedAt": null
+        }
+      },
+      "updatedAt": "2026-12-24T12:46:36.099Z"
+    },
+    "2cc762d3-cc94-4a25-87c5-2f0a58929d7f": {
+      "userId": "2cc762d3-cc94-4a25-87c5-2f0a58929d7f",
+      "bridgeId": "br_076b6b34c8ce7045ce24",
+      "secretHash": "5d92e9a0a564a31301aa217a140da15d35994f7e06c0dd3f41bfafb63728325f",
+      "phoneNumber": null,
+      "phoneVerified": false,
+      "phoneOtpHash": null,
+      "phoneOtpExpiresAt": null,
+      "phoneOtpAttempts": 0,
+      "platforms": {
+        "whatsapp": {
+          "enabled": false,
+          "handle": "",
+          "label": "WhatsApp",
+          "lastReceivedAt": null
+        },
+        "discord": {
+          "enabled": false,
+          "handle": "",
+          "label": "Discord",
+          "lastReceivedAt": null
+        },
+        "replit": {
+          "enabled": false,
+          "handle": "",
+          "label": "Replit",
+          "lastReceivedAt": null
+        }
+      },
+      "updatedAt": "2026-12-24T14:28:21.344Z"
+    }
+  },
+  "messages": []
+}

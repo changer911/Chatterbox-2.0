@@ -89,6 +89,7 @@ interface ShortsFeedViewProps {
   ) => Promise<ShareShortResult>;
   onNavigateToSharedTarget: (room: Room, subRoomId: string | null) => void;
   onBackToChat: () => void;
+  embedded?: boolean;
 }
 
 const INITIAL_BATCH_SIZE = 120;
@@ -106,6 +107,7 @@ export function ShortsFeedView({
   onShareShortToTarget,
   onNavigateToSharedTarget,
   onBackToChat,
+  embedded = false,
 }: ShortsFeedViewProps) {
   const [customQuery, setCustomQuery] = useState('');
   const [isCustomMode, setIsCustomMode] = useState(false);
@@ -896,14 +898,16 @@ export function ShortsFeedView({
               Load
             </button>
           </form>
-          <button
-            type="button"
-            onClick={onBackToChat}
-            className="px-3 py-1.5 rounded-lg text-xs font-semibold iphone-glass-btn iphone-glass-btn-subtle text-[#eef5ec] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
-          >
-            <ArrowLeft className="w-3.5 h-3.5 text-[#9CFC33]" />
-            <span>Back</span>
-          </button>
+          {!embedded && (
+            <button
+              type="button"
+              onClick={onBackToChat}
+              className="px-3 py-1.5 rounded-lg text-xs font-semibold iphone-glass-btn iphone-glass-btn-subtle text-[#eef5ec] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+            >
+              <ArrowLeft className="w-3.5 h-3.5 text-[#9CFC33]" />
+              <span>Back</span>
+            </button>
+          )}
         </div>
       </div>
 

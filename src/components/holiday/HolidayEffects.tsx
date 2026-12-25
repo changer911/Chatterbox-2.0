@@ -397,3 +397,362 @@ export function SnowflakeRoomTransition({
     </div>
   );
 }
+
+/**
+ * Generates an offscreen sprite canvas containing a realistic 6-pointed
+ * crystalline snowflake (three distinct natural crystal morphologies).
+ */
+function createSnowflakeSprite(variant: 0 | 1 | 2, sizePx = 64): HTMLCanvasElement {
+  const c = document.createElement('canvas');
+  c.width = sizePx;
+  c.height = sizePx;
+  const ctx = c.getContext('2d');
+  if (!ctx) return c;
+
+  const cx = sizePx / 2;
+  const cy = sizePx / 2;
+  const r = sizePx * 0.36;
+
+  // Soft translucent ice halo behind the crystal
+  const halo = ctx.createRadialGradient(cx, cy, 0, cx, cy, r * 1.32);
+  halo.addColorStop(0, 'rgba(235, 248, 255, 0.55)');
+  halo.addColorStop(0.42, 'rgba(195, 232, 255, 0.20)');
+  halo.addColorStop(1, 'rgba(180, 224, 255, 0)');
+  ctx.fillStyle = halo;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r * 1.32, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  const drawArm = () => {
+    if (variant === 0) {
+      // Classic Stellar Dendrite: primary arm + chevron branches + secondary barbs
+      ctx.strokeStyle = 'rgba(246, 252, 255, 0.96)';
+      ctx.lineWidth = 1.9;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(0, -r);
+      ctx.stroke();
+
+      const tiers = [
+        { y: -r * 0.38, len: r * 0.32, lw: 1.5, sub: true },
+        { y: -r * 0.64, len: r * 0.26, lw: 1.3, sub: true },
+        { y: -r * 0.85, len: r * 0.14, lw: 1.1, sub: false },
+      ];
+      for (const t of tiers) {
+        for (const side of [-1, 1]) {
+          ctx.strokeStyle = 'rgba(232, 246, 255, 0.92)';
+          ctx.lineWidth = t.lw;
+          const bx = side * t.len * 0.866;
+          const by = t.y - t.len * 0.5;
+          ctx.beginPath();
+          ctx.moveTo(0, t.y);
+          ctx.lineTo(bx, by);
+          ctx.stroke();
+
+          if (t.sub) {
+            const mx = bx * 0.55;
+            const my = t.y + (by - t.y) * 0.55;
+            ctx.lineWidth = 0.85;
+            ctx.beginPath();
+            ctx.moveTo(mx, my);
+            ctx.lineTo(mx + side * t.len * 0.26, my - t.len * 0.24);
+            ctx.moveTo(mx, my);
+            ctx.lineTo(mx - side * t.len * 0.08, my - t.len * 0.28);
+            ctx.stroke();
+          }
+        }
+      }
+      // Sparkling crystal tip
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.96)';
+      ctx.beginPath();
+      ctx.arc(0, -r, 1.35, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (variant === 1) {
+      // Feathered Fern Dendrite: delicate lace-like angled needles
+      ctx.strokeStyle = 'rgba(240, 250, 255, 0.95)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(0, -r * 1.04);
+      ctx.stroke();
+
+      for (let i = 1; i <= 5; i++) {
+        const frac = 0.22 + i * 0.145;
+        const y = -r * frac;
+        const len = r * (0.34 - Math.abs(frac - 0.52) * 0.42);
+        ctx.lineWidth = Math.max(0.75, 1.35 - i * 0.12);
+        ctx.strokeStyle = 'rgba(218, 240, 255, 0.88)';
+        for (const side of [-1, 1]) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(side * len * 0.85, y - len * 0.52);
+          ctx.stroke();
+        }
+      }
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+      ctx.beginPath();
+      ctx.arc(0, -r * 1.04, 1.15, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      // Sectored Hexagonal Plate: crisp faceted inner crystal + forked tips
+      ctx.strokeStyle = 'rgba(245, 252, 255, 0.95)';
+      ctx.lineWidth = 1.75;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(0, -r * 0.96);
+      ctx.stroke();
+
+      // Diamond plate near tip
+      ctx.fillStyle = 'rgba(212, 240, 255, 0.52)';
+      ctx.strokeStyle = 'rgba(250, 254, 255, 0.92)';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(0, -r * 0.96);
+      ctx.lineTo(r * 0.15, -r * 0.72);
+      ctx.lineTo(0, -r * 0.52);
+      ctx.lineTo(-r * 0.15, -r * 0.72);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Side chevron spurs
+      ctx.lineWidth = 1.2;
+      for (const side of [-1, 1]) {
+        ctx.beginPath();
+        ctx.moveTo(0, -r * 0.34);
+        ctx.lineTo(side * r * 0.24, -r * 0.46);
+        ctx.stroke();
+      }
+    }
+  };
+
+  for (let i = 0; i < 6; i++) {
+    ctx.save();
+    ctx.rotate((i * Math.PI) / 3);
+    drawArm();
+    ctx.restore();
+  }
+
+  // Faceted hexagonal center core
+  ctx.fillStyle = 'rgba(235, 249, 255, 0.75)';
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.95)';
+  ctx.lineWidth = 1.05;
+  ctx.beginPath();
+  const coreR = variant === 2 ? r * 0.26 : r * 0.14;
+  for (let i = 0; i < 6; i++) {
+    const a = (i * Math.PI) / 3 - Math.PI / 6;
+    const px = Math.cos(a) * coreR;
+    const py = Math.sin(a) * coreR;
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  return c;
+}
+
+interface TrailSnowflake {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  size: number;
+  rot: number;
+  vRot: number;
+  age: number;
+  life: number;
+  phase: number;
+  swayAmp: number;
+  swayFreq: number;
+  sprite: 0 | 1 | 2 | -1; // -1 = tiny shimmering ice mote
+  baseAlpha: number;
+}
+
+/**
+ * Realistic 6-pointed dendritic snowflake cursor trail for the Christmas update.
+ * Uses pre-rendered DPR-scaled crystal sprites with falling gravity, lateral sway,
+ * tumbling rotation, and ice shimmer. Respects prefers-reduced-motion and touch devices.
+ */
+export function ChristmasSnowflakeTrail({ disabled = false }: { disabled?: boolean }) {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  useEffect(() => {
+    if (disabled) return;
+    if (typeof window === 'undefined') return;
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) return;
+
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const sprites: [HTMLCanvasElement, HTMLCanvasElement, HTMLCanvasElement] = [
+      createSnowflakeSprite(0, 64),
+      createSnowflakeSprite(1, 64),
+      createSnowflakeSprite(2, 64),
+    ];
+
+    let width = window.innerWidth;
+    let height = window.innerHeight;
+    let animId = 0;
+    let lastFrame = performance.now();
+    let lastSpawnX = -999;
+    let lastSpawnY = -999;
+    let lastMoveTime = 0;
+    let lastPointerX = 0;
+    let lastPointerY = 0;
+    const flakes: TrailSnowflake[] = [];
+    const MAX_FLAKES = 92;
+
+    const resize = () => {
+      width = window.innerWidth;
+      height = window.innerHeight;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    resize();
+    window.addEventListener('resize', resize);
+
+    const spawn = (x: number, y: number, vxBase: number, vyBase: number, isMote = false) => {
+      if (flakes.length >= MAX_FLAKES) flakes.shift();
+      const spread = isMote ? 14 : 10;
+      const variant = (Math.floor(Math.random() * 3) as 0 | 1 | 2);
+      flakes.push({
+        x: x + (Math.random() - 0.5) * spread,
+        y: y + (Math.random() - 0.5) * spread,
+        vx: vxBase * 0.08 + (Math.random() - 0.5) * 24,
+        vy: vyBase * 0.04 + 14 + Math.random() * 26,
+        size: isMote ? 1.4 + Math.random() * 1.9 : 13 + Math.random() * 16,
+        rot: Math.random() * Math.PI * 2,
+        vRot: (Math.random() - 0.5) * 1.85,
+        age: 0,
+        life: isMote ? 0.65 + Math.random() * 0.55 : 1.25 + Math.random() * 1.05,
+        phase: Math.random() * Math.PI * 2,
+        swayAmp: isMote ? 8 + Math.random() * 10 : 14 + Math.random() * 22,
+        swayFreq: 2.0 + Math.random() * 2.2,
+        sprite: isMote ? -1 : variant,
+        baseAlpha: isMote ? 0.65 + Math.random() * 0.3 : 0.72 + Math.random() * 0.25,
+      });
+    };
+
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastFrame) / 1000));
+      lastFrame = now;
+      ctx.clearRect(0, 0, width, height);
+
+      for (let i = flakes.length - 1; i >= 0; i--) {
+        const f = flakes[i];
+        f.age += dt;
+        if (f.age >= f.life) {
+          flakes.splice(i, 1);
+          continue;
+        }
+        const progress = f.age / f.life;
+        // Gentle air resistance + realistic fluttering drift
+        f.vx *= Math.pow(0.28, dt);
+        f.vy += 18 * dt;
+        f.x += (f.vx + Math.sin(f.age * f.swayFreq + f.phase) * f.swayAmp) * dt;
+        f.y += f.vy * dt;
+        f.rot += f.vRot * dt;
+
+        // Smooth fade-in and crystalline shimmer fade-out
+        const fadeIn = Math.min(1, progress * 7);
+        const fadeOut = 1 - Math.pow(progress, 1.45);
+        const twinkle = 0.8 + 0.2 * Math.sin(f.age * 9.5 + f.phase);
+        const alpha = f.baseAlpha * fadeIn * fadeOut * twinkle;
+        if (alpha <= 0.01) continue;
+
+        if (f.sprite === -1) {
+          ctx.fillStyle = `rgba(232, 248, 255, ${alpha})`;
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, f.size, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          const drawSize = f.size * (0.94 - progress * 0.24);
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.translate(f.x, f.y);
+          ctx.rotate(f.rot);
+          ctx.drawImage(sprites[f.sprite], -drawSize / 2, -drawSize / 2, drawSize, drawSize);
+          ctx.restore();
+        }
+      }
+
+      if (flakes.length > 0) {
+        animId = requestAnimationFrame(tick);
+      } else {
+        animId = 0;
+      }
+    };
+
+    const ensureLoop = () => {
+      if (!animId) {
+        lastFrame = performance.now();
+        animId = requestAnimationFrame(tick);
+      }
+    };
+
+    const onPointerMove = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') return;
+      const now = performance.now();
+      const dtMove = Math.max(0.016, (now - (lastMoveTime || now - 16)) / 1000);
+      const vx = lastMoveTime ? (e.clientX - lastPointerX) / dtMove : 0;
+      const vy = lastMoveTime ? (e.clientY - lastPointerY) / dtMove : 0;
+      lastMoveTime = now;
+      lastPointerX = e.clientX;
+      lastPointerY = e.clientY;
+
+      const dist = Math.hypot(e.clientX - lastSpawnX, e.clientY - lastSpawnY);
+      if (dist >= 14) {
+        lastSpawnX = e.clientX;
+        lastSpawnY = e.clientY;
+        // Place crystal slightly trailing behind the sweater collar/body
+        spawn(e.clientX + 12, e.clientY + 12, vx, vy, false);
+        if (dist >= 28 || Math.random() < 0.55) {
+          spawn(e.clientX + 14, e.clientY + 14, vx, vy, true);
+        }
+        ensureLoop();
+      }
+    };
+
+    const onPointerDown = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') return;
+      for (let i = 0; i < 4; i++) {
+        spawn(e.clientX + 8, e.clientY + 8, (Math.random() - 0.5) * 240, -140 - Math.random() * 120, i >= 2);
+      }
+      ensureLoop();
+    };
+
+    window.addEventListener('pointermove', onPointerMove, { passive: true });
+    window.addEventListener('pointerdown', onPointerDown, { passive: true });
+
+    return () => {
+      if (animId) cancelAnimationFrame(animId);
+      window.removeEventListener('resize', resize);
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerdown', onPointerDown);
+    };
+  }, [disabled]);
+
+  if (disabled) return null;
+
+  return (
+    <canvas
+      ref={canvasRef}
+      data-testid="christmas-snowflake-trail"
+      aria-hidden="true"
+      className="fixed inset-0 w-full h-full pointer-events-none z-[140]"
+    />
+  );
+}
+

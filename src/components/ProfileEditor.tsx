@@ -1,33 +1,53 @@
 import type React from 'react';
 import { useState, useEffect } from 'react';
-import { X, Camera, Loader2, Check, Palette, ImagePlus, MapPin, Sparkles, KeyRound, Eye, EyeOff } from 'lucide-react';
-import type { Profile } from '@/lib/types';
+import { X, Loader2, Check, Palette, MapPin, Sparkles, KeyRound, Eye, EyeOff, Box, UserCircle } from 'lucide-react';
+import type { AvatarConfig3D, Profile } from '@/lib/types';
 import { displayName } from '@/lib/types';
 import { Avatar } from '@/components/Avatar';
+import { AvatarCreator3D } from '@/components/AvatarCreator3D';
 import { BANNER_DESIGNS, getBannerStyle } from '@/lib/bannerDesigns';
 import { BACKGROUNDS } from '@/components/BackgroundPicker';
-import {
-  isSafeHttpUrl,
-  isSafeImageUrl,
-  sanitizeStorageFilename,
-  validateImageUpload,
-} from '@/lib/security';
+import type { ProfileEditorTab } from '@/lib/navigationHub';
 
 interface ProfileEditorProps {
   open: boolean;
   onClose: () => void;
+  initialTab?: ProfileEditorTab;
   profile: Profile;
   onUploadAvatar: (file: File) => Promise<string | null>;
   onUpdateBannerDesign: (designId: string) => Promise<boolean>;
   onUpdateBgDesign: (designId: string) => Promise<boolean>;
   onUpdateProfile: (updates: Partial<Pick<Profile, 'bio' | 'custom_status' | 'display_name' | 'quote' | 'profile_image_url' | 'pronouns' | 'location' | 'disable_doomsday_animations'>>) => Promise<boolean>;
   onChangePassword?: (currentPassword: string, newPassword: string) => Promise<{ ok: boolean; message: string }>;
+  onBuyAvatarItem?: (itemId: string) => Promise<{
+    ok: boolean;
+    message: string;
+    tone: 'success' | 'error';
+  }>;
+  onSaveAvatarConfig?: (config: AvatarConfig3D) => Promise<{
+    ok: boolean;
+    message: string;
+    tone: 'success' | 'error';
+  }>;
 }
 
 const passwordInputClass =
   'w-full px-3 py-2 bg-[#07110a]/90 border border-[#309C48]/45 rounded-lg text-white placeholder-[#68846a] text-sm focus:outline-none focus:ring-2 focus:ring-[#9CFC33]/40';
 
-export function ProfileEditor({ open, onClose, profile, onUploadAvatar, onUpdateBannerDesign, onUpdateBgDesign, onUpdateProfile, onChangePassword }: ProfileEditorProps) {
+export function ProfileEditor({
+  open,
+  onClose,
+  initialTab = 'profile',
+  profile,
+  onUploadAvatar,
+  onUpdateBannerDesign,
+  onUpdateBgDesign,
+  onUpdateProfile,
+  onChangePassword,
+  onBuyAvatarItem,
+  onSaveAvatarConfig,
+}: ProfileEditorProps) {
+  const [editorTab, setEditorTab] = useState<ProfileEditorTab>(initialTab);
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmNewPassword, setConfirmNewPassword] = useState('');
@@ -40,22 +60,17 @@ export function ProfileEditor({ open, onClose, profile, onUploadAvatar, onUpdate
   const [quote, setQuote] = useState(profile.quote || '');
   const [pronouns, setPronouns] = useState(profile.pronouns || '');
   const [location, setLocation] = useState(profile.location || '');
-  const [profileImageUrl, setProfileImageUrl] = useState(profile.profile_image_url || '');
   const [disableDoomsdayAnimations, setDisableDoomsdayAnimations] = useState(
     Boolean(profile.disable_doomsday_animations),
   );
   const [animBusy, setAnimBusy] = useState(false);
-  const [avatarBusy, setAvatarBusy] = useState(false);
   const [bannerBusy, setBannerBusy] = useState(false);
   const [bgBusy, setBgBusy] = useState(false);
-  const [imageBusy, setImageBusy] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
-  const [section, setSection] = useState<'banner' | 'background' | 'image' | 'password' | null>(null);
+  const [section, setSection] = useState<'banner' | 'background' | 'password' | null>(null);
   const [selectedBanner, setSelectedBanner] = useState(profile.banner_design || 'beach');
   const [selectedBg, setSelectedBg] = useState(profile.bg_design || 'default');
-  const [imageUrlInput, setImageUrlInput] = useState('');
-  const [imageUrlError, setImageUrlError] = useState(false);
 
   useEffect(() => {
     if (open) {
@@ -65,7 +80,6 @@ export function ProfileEditor({ open, onClose, profile, onUploadAvatar, onUpdate
       setQuote(profile.quote || '');
       setPronouns(profile.pronouns || '');
       setLocation(profile.location || '');
-      setProfileImageUrl(profile.profile_image_url || '');
       setSelectedBanner(profile.banner_design || 'beach');
       setSelectedBg(profile.bg_design || 'default');
       setDisableDoomsdayAnimations(Boolean(profile.disable_doomsday_animations));
@@ -74,32 +88,17 @@ export function ProfileEditor({ open, onClose, profile, onUploadAvatar, onUpdate
 
   useEffect(() => {
     if (open) {
+      setEditorTab(initialTab);
       setSection(null);
-      setImageUrlInput('');
-      setImageUrlError(false);
       setCurrentPassword('');
       setNewPassword('');
       setConfirmNewPassword('');
       setShowPasswords(false);
       setPasswordResult(null);
     }
-  }, [open]);
+  }, [open, initialTab]);
 
   if (!open) return null;
-
-  const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const check = validateImageUpload(file);
-    if (!check.ok) {
-      e.target.value = '';
-      return;
-    }
-    setAvatarBusy(true);
-    await onUploadAvatar(file);
-    setAvatarBusy(false);
-    e.target.value = '';
-  };
 
   const handleBannerSelect = async (designId: string) => {
     setSelectedBanner(designId);
@@ -113,56 +112,6 @@ export function ProfileEditor({ open, onClose, profile, onUploadAvatar, onUpdate
     setBgBusy(true);
     await onUpdateBgDesign(designId);
     setBgBusy(false);
-  };
-
-  const handleProfileImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const check = validateImageUpload(file);
-    if (!check.ok) {
-      setImageUrlError(true);
-      e.target.value = '';
-      return;
-    }
-    setImageBusy(true);
-    setImageUrlError(false);
-    const { supabase } = await import('@/lib/supabase');
-    const safeName = sanitizeStorageFilename(file.name);
-    const fileName = `${profile.id}-profile-${Date.now()}-${safeName}`;
-    const { error: upErr } = await supabase.storage
-      .from('chat-images')
-      .upload(fileName, file, { contentType: file.type || `image/${check.extension}` });
-    if (upErr) {
-      console.error('Profile image upload failed:', upErr.message);
-      setImageBusy(false);
-      e.target.value = '';
-      return;
-    }
-    const { data: urlData } = supabase.storage.from('chat-images').getPublicUrl(fileName);
-    const url = urlData.publicUrl;
-    if (!isSafeImageUrl(url)) {
-      setImageUrlError(true);
-      setImageBusy(false);
-      e.target.value = '';
-      return;
-    }
-    setProfileImageUrl(url);
-    await onUpdateProfile({ profile_image_url: url });
-    setImageBusy(false);
-    e.target.value = '';
-  };
-
-  const handleProfileImageUrl = async () => {
-    const url = imageUrlInput.trim();
-    if (!url) return;
-    if (!isSafeHttpUrl(url)) {
-      setImageUrlError(true);
-      return;
-    }
-    setProfileImageUrl(url);
-    await onUpdateProfile({ profile_image_url: url });
-    setImageUrlInput('');
-    setImageUrlError(false);
   };
 
   const handleToggleDoomsdayAnimations = async () => {
@@ -219,8 +168,75 @@ export function ProfileEditor({ open, onClose, profile, onUploadAvatar, onUpdate
         aria-modal="true"
         aria-label="Customize Profile"
         data-testid="profile-editor-modal"
-        className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[440px] max-w-[92vw] max-h-[90vh] ios-liquid-panel border border-purple-400/35 rounded-2xl z-[120] flex flex-col shadow-2xl overflow-hidden"
+        className={`fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 ios-liquid-panel border border-purple-400/35 rounded-2xl z-[120] flex flex-col shadow-2xl overflow-hidden transition-[width,height] duration-200 ${
+          editorTab === 'avatar'
+            ? 'w-[min(980px,95vw)] h-[min(760px,92vh)]'
+            : 'w-[460px] max-w-[94vw] max-h-[90vh]'
+        }`}
       >
+        {/* Top Tab Switcher: Profile | 3D Avatar */}
+        <div className="px-4 py-2.5 border-b border-purple-400/25 bg-[#08150e]/95 flex items-center justify-between gap-2 shrink-0">
+          <div
+            role="tablist"
+            aria-label="Profile customization tabs"
+            className="inline-flex items-center gap-1 p-1 rounded-xl bg-black/40 border border-white/10"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={editorTab === 'profile'}
+              data-testid="profile-tab-profile"
+              onClick={() => setEditorTab('profile')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap shrink-0 ${
+                editorTab === 'profile'
+                  ? 'bg-[#309C48] text-white shadow'
+                  : 'text-[#b9c7b5] hover:text-white'
+              }`}
+            >
+              <UserCircle className="w-3.5 h-3.5" />
+              <span>Profile</span>
+            </button>
+            {onBuyAvatarItem && onSaveAvatarConfig && (
+              <button
+                type="button"
+                role="tab"
+                aria-selected={editorTab === 'avatar'}
+                data-testid="profile-tab-avatar"
+                onClick={() => setEditorTab('avatar')}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap shrink-0 ${
+                  editorTab === 'avatar'
+                    ? 'bg-[#309C48] text-white shadow'
+                    : 'text-[#b9c7b5] hover:text-white'
+                }`}
+              >
+                <Box className="w-3.5 h-3.5" />
+                <span>3D Avatar</span>
+              </button>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="iphone-glass-btn iphone-glass-btn-subtle text-white p-1.5 rounded-lg cursor-pointer shrink-0"
+            aria-label="Close profile editor"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        {editorTab === 'avatar' && onBuyAvatarItem && onSaveAvatarConfig ? (
+          <div className="flex-1 min-h-0 flex flex-col">
+            <AvatarCreator3D
+              embedded
+              profile={profile}
+              onBuyAvatarItem={onBuyAvatarItem}
+              onSaveAvatarConfig={onSaveAvatarConfig}
+              onUploadAvatarSnapshot={onUploadAvatar}
+              onBack={() => setEditorTab('profile')}
+            />
+          </div>
+        ) : (
+        <>
         {/* Banner */}
         <div className="relative h-32 shrink-0" style={getBannerStyle(selectedBanner)}>
           <div className="absolute bottom-2.5 right-2.5 z-30 flex items-center gap-1.5 max-w-[calc(100%-6.75rem)] flex-wrap justify-end">
@@ -249,24 +265,12 @@ export function ProfileEditor({ open, onClose, profile, onUploadAvatar, onUpdate
               <span>Banner</span>
             </button>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="absolute top-2.5 right-2.5 z-30 iphone-glass-btn iphone-glass-btn-subtle text-white p-1.5 rounded-lg"
-            aria-label="Close profile editor"
-          >
-            <X className="w-4 h-4" />
-          </button>
         </div>
 
         {/* Avatar */}
         <div className="px-6 -mt-10 relative z-20 shrink-0 pb-1 pointer-events-none">
           <div className="relative inline-block pointer-events-auto">
             <Avatar username={profile.username} avatarUrl={profile.avatar_url} designId={profile.equipped_design_id} size={72} className="ring-4 ring-[#0b1811]" />
-            <label className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-[#309C48] hover:bg-[#48C078] text-white flex items-center justify-center transition-colors shadow-lg ring-2 ring-[#0b1811] cursor-pointer z-30">
-              {avatarBusy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Camera className="w-3.5 h-3.5" />}
-              <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={handleAvatarChange} className="hidden" />
-            </label>
           </div>
         </div>
 
@@ -328,55 +332,6 @@ export function ProfileEditor({ open, onClose, profile, onUploadAvatar, onUpdate
                   </button>
                 ))}
               </div>
-            </div>
-          )}
-
-          {/* Profile image section */}
-          {section === 'image' && (
-            <div className="p-3 rounded-xl bg-[#07160d]/85 border border-[#48C078]/30 space-y-3">
-              <p className="text-[11px] font-semibold text-[#86efac] uppercase tracking-wider">Profile Image (1 image)</p>
-              <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
-                <label className="iphone-glass-btn iphone-glass-btn-primary flex items-center gap-1.5 text-xs text-white px-3 py-2 rounded-lg font-medium cursor-pointer shrink-0">
-                  {imageBusy ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ImagePlus className="w-3.5 h-3.5" />}
-                  <span>Upload</span>
-                  <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={handleProfileImageUpload} className="hidden" />
-                </label>
-                <input
-                  type="url"
-                  value={imageUrlInput}
-                  onChange={(e) => { setImageUrlInput(e.target.value); setImageUrlError(false); }}
-                  onKeyDown={(e) => { if (e.key === 'Enter') handleProfileImageUrl(); }}
-                  placeholder="Or paste image URL"
-                  className={`flex-1 min-w-0 px-3 py-2 bg-[#07110a] border rounded-lg text-white placeholder-[#68846a] text-sm focus:outline-none focus:ring-2 focus:ring-[#9CFC33]/40 ${imageUrlError ? 'border-red-500/50' : 'border-[#309C48]/45'}`}
-                />
-                <button
-                  type="button"
-                  onClick={handleProfileImageUrl}
-                  disabled={!imageUrlInput.trim()}
-                  className="iphone-glass-btn iphone-glass-btn-subtle text-xs text-[#eef5ec] px-3 py-2 rounded-lg font-medium disabled:opacity-50 shrink-0"
-                >
-                  Set
-                </button>
-              </div>
-              {imageUrlError && <p className="text-xs text-red-400">Please enter a valid http/https image URL or upload PNG, JPEG, WebP, or GIF.</p>}
-              {profileImageUrl && isSafeImageUrl(profileImageUrl) && (
-                <div className="relative">
-                  <img
-                    src={profileImageUrl}
-                    alt="Profile"
-                    referrerPolicy="no-referrer"
-                    className="w-full rounded-lg max-h-40 object-cover"
-                  />
-                  <button
-                    type="button"
-                    onClick={async () => { setProfileImageUrl(''); await onUpdateProfile({ profile_image_url: null as unknown as string }); }}
-                    className="absolute top-1.5 right-1.5 iphone-glass-btn iphone-glass-btn-danger text-white p-1 rounded-lg"
-                    aria-label="Remove profile image"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              )}
             </div>
           )}
 
@@ -461,17 +416,6 @@ export function ProfileEditor({ open, onClose, profile, onUploadAvatar, onUpdate
               />
             </button>
           </div>
-
-          {/* Profile image toggle */}
-          <button
-            type="button"
-            onClick={() => setSection(section === 'image' ? null : 'image')}
-            className="w-full flex items-center gap-2 py-2.5 px-3 rounded-xl iphone-glass-btn iphone-glass-btn-subtle text-[#eef5ec] text-sm font-medium"
-          >
-            <ImagePlus className="w-4 h-4 text-[#c084fc] shrink-0" />
-            <span>{profileImageUrl ? 'Change Profile Image' : 'Add Profile Image'}</span>
-            {profileImageUrl && <Check className="w-3.5 h-3.5 text-[#9CFC33] ml-auto shrink-0" />}
-          </button>
 
           {onChangePassword && (
             <button
@@ -567,6 +511,8 @@ export function ProfileEditor({ open, onClose, profile, onUploadAvatar, onUpdate
             Close
           </button>
         </div>
+        </>
+        )}
       </div>
     </>
   );

@@ -2,8 +2,8 @@ import type React from 'react';
 import { useState, useEffect, useRef, type FormEvent } from 'react';
 import {
   Hash, Lock, Plus, KeyRound, X, Copy, Check, UserPlus, Loader2,
-  Globe, Camera, BellOff, Volume2, VolumeX, Pencil,
-  UserCircle, Phone, Volume, Trash2, ChevronLeft, ShoppingBag, Coins, Clapperboard, Shield, Crown, Gift,
+  Globe, BellOff, Volume2, VolumeX, Pencil, Box,
+  UserCircle, Phone, Volume, Trash2, ChevronLeft, ShoppingBag, Coins, Clapperboard, Crown, Gift,
 } from 'lucide-react';
 import type { Room, RoomInviteWithRoom, Profile, PresenceUser, PresenceStatus, SubRoom } from '@/lib/types';
 import type { UnreadMap } from '@/hooks/useNotifications';
@@ -53,7 +53,6 @@ interface ChannelListPanelProps {
   onSendInvite: (roomId: string, inviteeId: string) => Promise<boolean>;
   onStartDM: (userId: string) => Promise<Room | null>;
   onDeleteRoom: (roomId: string) => Promise<{ ok: boolean; error?: string }>;
-  onUploadAvatar: (file: File) => Promise<string | null>;
   onChangeUsername: (newUsername: string) => Promise<boolean>;
   onChangePassword: (newPassword: string) => Promise<boolean>;
   onChangeDisplayName: (newDisplayName: string) => Promise<boolean>;
@@ -65,8 +64,8 @@ interface ChannelListPanelProps {
     options?: { video?: boolean },
   ) => void;
   onOpenProfileEditor: () => void;
+  onOpenAvatarStudio?: () => void;
   allRoomsCount: number;
-  onOpenModRooms: () => void;
   onOpenOwnerControls: () => void;
   onOpenGiftDopes: () => void;
   open: boolean;
@@ -80,8 +79,8 @@ export function ChannelListPanel({
   invites, voiceOccupancy, unread, status, isDnd, soundEnabled,
   onToggleDnd, onToggleSound, onSelectRoom, onBackToIcons,
   onCreateRoom, onJoinByCode, onAcceptInvite, onDeclineInvite, onSendInvite,
-  onDeleteRoom, onUploadAvatar, onChangeUsername, onChangePassword, onChangeDisplayName,
-  onStartCall, onOpenProfileEditor, allRoomsCount, onOpenModRooms, onOpenOwnerControls, onOpenGiftDopes, open, onClose,
+  onDeleteRoom, onChangeUsername, onChangePassword, onChangeDisplayName,
+  onStartCall, onOpenProfileEditor, onOpenAvatarStudio, allRoomsCount, onOpenOwnerControls, onOpenGiftDopes, open, onClose,
 }: ChannelListPanelProps) {
   const [mode, setMode] = useState<'none' | 'create' | 'join'>('none');
   const [roomName, setRoomName] = useState('');
@@ -93,7 +92,6 @@ export function ChannelListPanel({
   const [showInvite, setShowInvite] = useState(false);
   const [allUsers, setAllUsers] = useState<Profile[]>([]);
   const [inviteSearch, setInviteSearch] = useState('');
-  const [avatarBusy, setAvatarBusy] = useState(false);
   const [dmAvatars, setDmAvatars] = useState<Record<string, string | null>>({});
   const [dmProfiles, setDmProfiles] = useState<Record<string, Profile>>({});
   const [showProfileMenu, setShowProfileMenu] = useState(false);
@@ -121,7 +119,6 @@ export function ChannelListPanel({
   const [deletingRoom, setDeletingRoom] = useState(false);
   const profileMenuRef = useRef<HTMLDivElement | null>(null);
   const inviteBoxRef = useRef<HTMLDivElement | null>(null);
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     setConfirmDeleteRoom(false);
@@ -302,15 +299,6 @@ export function ChannelListPanel({
     if (ok) setShowInvite(false);
   };
 
-  const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setAvatarBusy(true);
-    await onUploadAvatar(file);
-    setAvatarBusy(false);
-    if (fileInputRef.current) fileInputRef.current.value = '';
-  };
-
   const handleCreateSub = async (e: FormEvent) => {
     e.preventDefault();
     if (!subName.trim() || subBusy || !showCreateSub) return;
@@ -387,15 +375,6 @@ export function ChannelListPanel({
                   status === 'online' ? 'bg-[#9CFC33]' : status === 'dnd' ? 'bg-amber-500' : 'bg-slate-500'
                 }`}
               />
-              <button
-                onClick={() => fileInputRef.current?.click()}
-                disabled={avatarBusy}
-                className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-[#309C48] hover:bg-[#48C078] text-white flex items-center justify-center transition-colors shadow-lg ring-2 ring-[#0b1811] disabled:opacity-50 z-30"
-                aria-label="Change profile picture"
-              >
-                {avatarBusy ? <Loader2 className="w-3 h-3 animate-spin" /> : <Camera className="w-3 h-3" />}
-              </button>
-              <input ref={fileInputRef} type="file" accept="image/png,image/jpeg,image/jpg,image/webp,image/gif" onChange={handleAvatarChange} className="hidden" />
             </div>
             <div className="min-w-0 flex-1">
               <p className="text-[#eef5ec] font-bold text-sm truncate">{displayName(profile)}</p>
@@ -579,7 +558,7 @@ export function ChannelListPanel({
                   )}
                 </div>
               </div>
-              <div className="border-t border-[#309C48]/30 pt-1">
+              <div className="border-t border-[#309C48]/30 pt-1 space-y-1">
                 <button
                   type="button"
                   data-testid="customize-profile-btn"
@@ -587,11 +566,25 @@ export function ChannelListPanel({
                     setShowProfileMenu(false);
                     onOpenProfileEditor();
                   }}
-                  className="w-full flex items-center gap-2 px-2 py-2 rounded-lg hover:bg-[#132b1c] text-left transition-colors"
+                  className="w-full flex items-center gap-2 px-2 py-2 rounded-lg hover:bg-[#132b1c] text-left transition-colors cursor-pointer"
                 >
                   <UserCircle className="w-3.5 h-3.5 text-[#9CFC33]" />
                   <span className="text-sm text-[#eef5ec]">Customize Profile</span>
                 </button>
+                {onOpenAvatarStudio && (
+                  <button
+                    type="button"
+                    data-testid="open-3d-avatar-btn"
+                    onClick={() => {
+                      setShowProfileMenu(false);
+                      onOpenAvatarStudio();
+                    }}
+                    className="w-full flex items-center gap-2 px-2 py-2 rounded-lg hover:bg-[#132b1c] text-left transition-colors cursor-pointer"
+                  >
+                    <Box className="w-3.5 h-3.5 text-[#38bdf8]" />
+                    <span className="text-sm text-[#eef5ec]">3D Avatar Customization</span>
+                  </button>
+                )}
               </div>
               <div className="border-t border-[#309C48]/30 pt-1">
                 <button onClick={onToggleSound}
@@ -638,40 +631,23 @@ export function ChannelListPanel({
             </button>
           </div>
           {isOwnerUser && (
-            <div className="space-y-1.5">
-              <button
-                type="button"
-                data-testid="sidebar-owner-controls-btn"
-                onClick={() => {
-                  onOpenOwnerControls();
-                  onClose();
-                }}
-                className="w-full inline-flex items-center justify-between px-3 py-2 rounded-lg text-xs font-semibold iphone-glass-btn iphone-glass-btn-subtle text-[#f3e8ff] hover:text-white border border-purple-400/25"
-              >
-                <span className="inline-flex items-center gap-1.5 min-w-0">
-                  <Crown className="w-3.5 h-3.5 text-[#c084fc] shrink-0" />
-                  <span className="truncate">Owner Controls 🪩</span>
-                </span>
-                <span className="text-[10px] font-bold text-[#c084fc] shrink-0">Admin</span>
-              </button>
-              <button
-                type="button"
-                data-testid="sidebar-mod-rooms-btn"
-                onClick={() => {
-                  onOpenModRooms();
-                  onClose();
-                }}
-                className="w-full inline-flex items-center justify-between px-3 py-2 rounded-lg text-xs font-semibold iphone-glass-btn iphone-glass-btn-subtle text-[#eef5ec] hover:text-white"
-              >
-                <span className="inline-flex items-center gap-1.5 min-w-0">
-                  <Shield className="w-3.5 h-3.5 text-[#9CFC33] shrink-0" />
-                  <span className="truncate">All Rooms</span>
-                </span>
-                <span className="text-[11px] font-bold text-[#9CFC33] tabular-nums shrink-0">
-                  {allRoomsCount}
-                </span>
-              </button>
-            </div>
+            <button
+              type="button"
+              data-testid="sidebar-owner-controls-btn"
+              onClick={() => {
+                onOpenOwnerControls();
+                onClose();
+              }}
+              className="w-full inline-flex items-center justify-between px-3 py-2 rounded-lg text-xs font-semibold iphone-glass-btn iphone-glass-btn-subtle text-[#f3e8ff] hover:text-white border border-purple-400/25 cursor-pointer"
+            >
+              <span className="inline-flex items-center gap-1.5 min-w-0">
+                <Crown className="w-3.5 h-3.5 text-[#c084fc] shrink-0" />
+                <span className="truncate">Owner Controls</span>
+              </span>
+              <span className="text-[11px] font-bold text-[#9CFC33] tabular-nums shrink-0">
+                {allRoomsCount} rooms
+              </span>
+            </button>
           )}
         </div>
 
@@ -1046,9 +1022,9 @@ export function ChannelListPanel({
             >
               <span className="flex items-center gap-2 min-w-0">
                 <Clapperboard className="w-4 h-4 text-[#9CFC33] shrink-0" />
-                <span className="truncate">YT Shorts</span>
+                <span className="truncate">Shorts &amp; Music</span>
               </span>
-              <span className="text-[10px] font-semibold text-[#9CFC33] shrink-0">Scroll</span>
+              <span className="text-[10px] font-semibold text-[#9CFC33] shrink-0">Media</span>
             </button>
             <button
               type="button"

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   BatteryCharging,
   BellOff,
@@ -70,6 +70,9 @@ export function DynamicIslandShell({
   children,
 }: DynamicIslandShellProps) {
   const activeTheme = themeId || 'default';
+  const uid = useId().replace(/:/g, '');
+  const clipLeftId = `xmas-st-left-${uid}`;
+  const clipMidId = `xmas-st-mid-${uid}`;
   // Apple iPhone fluid liquid-spring morphing curve
   const transitionStyle =
     'width 440ms cubic-bezier(0.34, 1.42, 0.64, 1), min-height 440ms cubic-bezier(0.34, 1.42, 0.64, 1), border-radius 440ms cubic-bezier(0.34, 1.42, 0.64, 1), box-shadow 340ms ease, transform 360ms cubic-bezier(0.34, 1.56, 0.64, 1)';
@@ -243,6 +246,20 @@ export function DynamicIslandShell({
       border: '2px solid #e9d5ff',
       boxShadow:
         '0 0 22px rgba(192, 132, 252, 0.75), 0 6px 24px rgba(56, 189, 248, 0.35), 0 12px 30px rgba(0, 0, 0, 0.85), inset 0 0 16px rgba(192, 132, 252, 0.24)',
+    };
+  } else if (activeTheme === 'island-christmas-stockings') {
+    outerStyle = {
+      width,
+      minHeight,
+      borderRadius,
+      transition: transitionStyle,
+      background: '#050507',
+      border: '1px solid rgba(18, 18, 22, 0.9)',
+      boxShadow: '0 8px 24px rgba(0, 0, 0, 0.75), 0 0 10px rgba(0, 0, 0, 0.85)',
+    };
+    innerStyle = {
+      borderRadius: Math.max(8, borderRadius - 2),
+      background: 'linear-gradient(180deg, #030305 0%, #09090d 100%)',
     };
   }
 
@@ -627,38 +644,331 @@ export function DynamicIslandShell({
         </div>
       )}
 
+      {/* Christmas Special: Brushed Black Ink Halo + Hanging Stockings, Jingle Bells & Santa-Hat Star */}
+      {activeTheme === 'island-christmas-stockings' && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 overflow-visible"
+        >
+          {/* Sketchy brushed black ink bristles around the capsule edge */}
+          <svg
+            viewBox="0 0 240 68"
+            preserveAspectRatio="none"
+            className="absolute -inset-x-[15px] -inset-y-[10px] w-[calc(100%+30px)] h-[calc(100%+20px)]"
+          >
+            {/* Dense soft dark brushed backing */}
+            <rect
+              x="16"
+              y="10"
+              width="208"
+              height="48"
+              rx="22"
+              fill="#050507"
+              opacity="0.96"
+            />
+            {/* Top vertical ink bristles */}
+            {[
+              26, 31, 36, 42, 48, 53, 59, 64, 70, 75, 81, 86, 92, 98, 104, 109, 115, 121, 126, 132,
+              138, 143, 149, 155, 161, 166, 172, 178, 183, 189, 195, 200, 206, 212,
+            ].map((bx, i) => {
+              const topY = 1 + ((i * 7) % 9);
+              const sw = 1.6 + ((i * 5) % 3) * 0.7;
+              return (
+                <line
+                  key={`bt-${i}`}
+                  x1={bx}
+                  y1={topY}
+                  x2={bx + ((i % 2) ? 0.6 : -0.6)}
+                  y2={14}
+                  stroke="#09090d"
+                  strokeWidth={sw}
+                  strokeLinecap="round"
+                  opacity={0.78 + ((i * 3) % 3) * 0.08}
+                />
+              );
+            })}
+            {/* Bottom vertical ink bristles */}
+            {[
+              24, 30, 35, 41, 46, 52, 58, 63, 69, 74, 80, 86, 91, 97, 103, 108, 114, 120, 125, 131,
+              137, 142, 148, 154, 159, 165, 171, 176, 182, 188, 193, 199, 205, 210, 215,
+            ].map((bx, i) => {
+              const botY = 58 + ((i * 5) % 9);
+              const sw = 1.7 + ((i * 3) % 3) * 0.7;
+              return (
+                <line
+                  key={`bb-${i}`}
+                  x1={bx}
+                  y1={53}
+                  x2={bx + ((i % 2) ? -0.5 : 0.5)}
+                  y2={botY}
+                  stroke="#09090d"
+                  strokeWidth={sw}
+                  strokeLinecap="round"
+                  opacity={0.8 + ((i * 7) % 3) * 0.07}
+                />
+              );
+            })}
+            {/* Left horizontal ink bristles */}
+            {[16, 20, 24, 28, 32, 36, 40, 44, 48, 52].map((by, i) => (
+              <line
+                key={`bl-${i}`}
+                x1={1 + ((i * 5) % 12)}
+                y1={by}
+                x2={20}
+                y2={by + ((i % 2) ? 0.5 : -0.5)}
+                stroke="#09090d"
+                strokeWidth={1.7 + ((i * 2) % 3) * 0.6}
+                strokeLinecap="round"
+                opacity={0.78 + (i % 2) * 0.14}
+              />
+            ))}
+            {/* Right horizontal ink bristles */}
+            {[16, 20, 24, 28, 32, 36, 40, 44, 48, 52].map((by, i) => (
+              <line
+                key={`br-${i}`}
+                x1={220}
+                y1={by}
+                x2={239 - ((i * 7) % 12)}
+                y2={by + ((i % 2) ? -0.5 : 0.5)}
+                stroke="#09090d"
+                strokeWidth={1.7 + ((i * 3) % 3) * 0.6}
+                strokeLinecap="round"
+                opacity={0.78 + (i % 2) * 0.14}
+              />
+            ))}
+          </svg>
+
+          {/* Hanging festive garland: twine + 4 stockings + 2 jingle bells + smiling Santa-hat star */}
+          <svg
+            viewBox="0 0 220 74"
+            className={`absolute left-1/2 -translate-x-1/2 overflow-visible drop-shadow-[0_3px_6px_rgba(0,0,0,0.55)] ${
+              compactPreview
+                ? '-bottom-[54px] w-[206px] h-[68px]'
+                : '-bottom-[58px] w-[224px] h-[72px]'
+            }`}
+          >
+            <defs>
+              <clipPath id={clipLeftId}>
+                <path d="M-11 -16 L9 -16 L9 5 Q9 14 -2 19 L-12 22 Q-20 22 -20 14 Q-19 7 -11 5 Z" />
+              </clipPath>
+              <clipPath id={clipMidId}>
+                <path d="M-11 -16 L9 -16 L9 5 Q9 14 -2 19 L-12 22 Q-20 22 -20 14 Q-19 7 -11 5 Z" />
+              </clipPath>
+              <linearGradient id={`xmas-bell-${uid}`} x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="#fef08a" />
+                <stop offset="45%" stopColor="#eab308" />
+                <stop offset="100%" stopColor="#a16207" />
+              </linearGradient>
+              <linearGradient id={`xmas-star-${uid}`} x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stopColor="#fef08a" />
+                <stop offset="60%" stopColor="#facc15" />
+                <stop offset="100%" stopColor="#d97706" />
+              </linearGradient>
+            </defs>
+
+            {/* Curved black twine string anchored below the pill */}
+            <path
+              d="M 10 3 Q 110 22 210 3"
+              fill="none"
+              stroke="#141418"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+            />
+
+            {/* Gold Jingle Bell 1 (left-inner) */}
+            <g transform="translate(59, 10)">
+              <line x1="0" y1="-10" x2="0" y2="12" stroke="#b45309" strokeWidth="1.5" />
+              <line x1="0" y1="-10" x2="0" y2="12" stroke="#facc15" strokeWidth="0.9" />
+              <circle cx="0" cy="14" r="5.2" fill={`url(#xmas-bell-${uid})`} stroke="#854d0e" strokeWidth="0.8" />
+              <path d="M-3.5 14 Q0 16 3.5 14" stroke="#713f12" strokeWidth="0.9" fill="none" />
+              <circle cx="-1.6" cy="12.2" r="1.2" fill="#fef9c3" opacity="0.9" />
+            </g>
+
+            {/* Gold Jingle Bell 2 (right-inner) */}
+            <g transform="translate(161, 10)">
+              <line x1="0" y1="-10" x2="0" y2="12" stroke="#b45309" strokeWidth="1.5" />
+              <line x1="0" y1="-10" x2="0" y2="12" stroke="#facc15" strokeWidth="0.9" />
+              <circle cx="0" cy="14" r="5.2" fill={`url(#xmas-bell-${uid})`} stroke="#854d0e" strokeWidth="0.8" />
+              <path d="M-3.5 14 Q0 16 3.5 14" stroke="#713f12" strokeWidth="0.9" fill="none" />
+              <circle cx="-1.6" cy="12.2" r="1.2" fill="#fef9c3" opacity="0.9" />
+            </g>
+
+            {/* Centerpiece Cute Smiling Golden Star with Santa Hat */}
+            <g transform="translate(110, 29)">
+              <line x1="0" y1="-26" x2="0" y2="-11" stroke="#ca8a04" strokeWidth="1.4" />
+              {/* White sticker outline glow */}
+              <path
+                d="M0 -11 L3.5 -3.6 L11.5 -2.6 L5.6 2.9 L7.1 10.9 L0 7 L-7.1 10.9 L-5.6 2.9 L-11.5 -2.6 L-3.5 -3.6 Z"
+                fill="#ffffff"
+                stroke="#ffffff"
+                strokeWidth="3.2"
+                strokeLinejoin="round"
+              />
+              {/* Golden star body */}
+              <path
+                d="M0 -11 L3.5 -3.6 L11.5 -2.6 L5.6 2.9 L7.1 10.9 L0 7 L-7.1 10.9 L-5.6 2.9 L-11.5 -2.6 L-3.5 -3.6 Z"
+                fill={`url(#xmas-star-${uid})`}
+                stroke="#b45309"
+                strokeWidth="0.7"
+                strokeLinejoin="round"
+              />
+              {/* Cute tiny Santa hat on top */}
+              <path
+                d="M-6 -6 Q-2 -17 6 -12 Q9 -9 9 -6 L-6 -6 Z"
+                fill="#dc2626"
+                stroke="#991b1b"
+                strokeWidth="0.6"
+              />
+              <ellipse cx="0" cy="-6.2" rx="6.8" ry="2.2" fill="#f8fafc" />
+              <circle cx="9.2" cy="-5.8" r="2" fill="#f8fafc" />
+              {/* Cute smiling face */}
+              <circle cx="-2.4" cy="0.4" r="0.95" fill="#451a03" />
+              <circle cx="2.4" cy="0.4" r="0.95" fill="#451a03" />
+              <path d="M-2 3.1 Q0 4.8 2 3.1" stroke="#451a03" strokeWidth="0.9" fill="none" strokeLinecap="round" />
+            </g>
+
+            {/* Stocking 1 (far left): green cuff, red/white diagonal stripes, green toe & heel */}
+            <g transform="translate(30, 32) rotate(-14)">
+              {/* Gold clip/tie */}
+              <rect x="-1.5" y="-31" width="3.2" height="16" rx="1.2" fill="#eab308" stroke="#854d0e" strokeWidth="0.6" />
+              {/* White sticker border */}
+              <path
+                d="M-12 -18 L10 -18 L10 -10 L9 -10 L9 5 Q9 14 -2 19 L-12 22 Q-20 22 -20 14 Q-19 7 -11 5 L-11 -10 L-12 -10 Z"
+                fill="#ffffff"
+                stroke="#ffffff"
+                strokeWidth="4.4"
+                strokeLinejoin="round"
+              />
+              {/* Body with red & white diagonal stripes */}
+              <g clipPath={`url(#${clipLeftId})`}>
+                <rect x="-24" y="-18" width="38" height="44" fill="#f8fafc" />
+                <polygon points="-24,-10 14,-20 14,-13 -24,-3" fill="#dc2626" />
+                <polygon points="-24,-1 14,-11 14,-4 -24,6" fill="#dc2626" />
+                <polygon points="-24,8 14,-2 14,5 -24,15" fill="#dc2626" />
+                <polygon points="-24,17 14,7 14,14 -24,24" fill="#dc2626" />
+                {/* Green heel patch */}
+                <circle cx="9" cy="11" r="7.5" fill="#15803d" />
+                {/* Green toe cap */}
+                <ellipse cx="-16.5" cy="14.5" rx="6.5" ry="7.8" fill="#15803d" />
+              </g>
+              {/* Green top cuff */}
+              <rect x="-12" y="-18" width="22" height="8.5" rx="2.5" fill="#166534" stroke="#14532d" strokeWidth="0.7" />
+              <path d="M-10 -15.5 H8" stroke="#4ade80" strokeWidth="0.8" opacity="0.45" />
+            </g>
+
+            {/* Stocking 2 (mid-left): white fluffy cuff, red snowflake body, white toe & heel */}
+            <g transform="translate(80, 42) rotate(-10)">
+              <rect x="-1.5" y="-33" width="3.2" height="18" rx="1.2" fill="#eab308" stroke="#854d0e" strokeWidth="0.6" />
+              <path
+                d="M-12 -18 L10 -18 L10 -10 L9 -10 L9 5 Q9 14 -2 19 L-12 22 Q-20 22 -20 14 Q-19 7 -11 5 L-11 -10 L-12 -10 Z"
+                fill="#ffffff"
+                stroke="#ffffff"
+                strokeWidth="4.4"
+                strokeLinejoin="round"
+              />
+              <g clipPath={`url(#${clipMidId})`}>
+                <rect x="-24" y="-18" width="38" height="44" fill="#dc2626" />
+                {/* Tiny white snowflake dots */}
+                {[
+                  [-4, -6], [3, -4], [-6, 1], [1, 4], [-3, 9], [4, 1], [-8, 12], [-1, 14],
+                ].map(([sx, sy], k) => (
+                  <circle key={k} cx={sx} cy={sy} r="1.15" fill="#fee2e2" opacity="0.85" />
+                ))}
+                {/* White heel patch */}
+                <circle cx="9" cy="11" r="7.5" fill="#f1f5f9" />
+                {/* White toe cap */}
+                <ellipse cx="-16.5" cy="14.5" rx="6.5" ry="7.8" fill="#f1f5f9" />
+              </g>
+              {/* White fluffy top cuff */}
+              <rect x="-12" y="-18" width="22" height="8.5" rx="3" fill="#f8fafc" stroke="#cbd5e1" strokeWidth="0.7" />
+            </g>
+
+            {/* Stocking 3 (mid-right): green cuff, red/white diagonal stripes, green toe & heel */}
+            <g transform="translate(141, 42) rotate(10) scale(-1, 1)">
+              <rect x="-1.5" y="-33" width="3.2" height="18" rx="1.2" fill="#eab308" stroke="#854d0e" strokeWidth="0.6" />
+              <path
+                d="M-12 -18 L10 -18 L10 -10 L9 -10 L9 5 Q9 14 -2 19 L-12 22 Q-20 22 -20 14 Q-19 7 -11 5 L-11 -10 L-12 -10 Z"
+                fill="#ffffff"
+                stroke="#ffffff"
+                strokeWidth="4.4"
+                strokeLinejoin="round"
+              />
+              <g clipPath={`url(#${clipLeftId})`}>
+                <rect x="-24" y="-18" width="38" height="44" fill="#f8fafc" />
+                <polygon points="-24,-10 14,-20 14,-13 -24,-3" fill="#dc2626" />
+                <polygon points="-24,-1 14,-11 14,-4 -24,6" fill="#dc2626" />
+                <polygon points="-24,8 14,-2 14,5 -24,15" fill="#dc2626" />
+                <polygon points="-24,17 14,7 14,14 -24,24" fill="#dc2626" />
+                <circle cx="9" cy="11" r="7.5" fill="#15803d" />
+                <ellipse cx="-16.5" cy="14.5" rx="6.5" ry="7.8" fill="#15803d" />
+              </g>
+              <rect x="-12" y="-18" width="22" height="8.5" rx="2.5" fill="#166534" stroke="#14532d" strokeWidth="0.7" />
+              <path d="M-10 -15.5 H8" stroke="#4ade80" strokeWidth="0.8" opacity="0.45" />
+            </g>
+
+            {/* Stocking 4 (far right): green cuff, red snowflake body, green toe & heel */}
+            <g transform="translate(190, 32) rotate(14) scale(-1, 1)">
+              <rect x="-1.5" y="-31" width="3.2" height="16" rx="1.2" fill="#eab308" stroke="#854d0e" strokeWidth="0.6" />
+              <path
+                d="M-12 -18 L10 -18 L10 -10 L9 -10 L9 5 Q9 14 -2 19 L-12 22 Q-20 22 -20 14 Q-19 7 -11 5 L-11 -10 L-12 -10 Z"
+                fill="#ffffff"
+                stroke="#ffffff"
+                strokeWidth="4.4"
+                strokeLinejoin="round"
+              />
+              <g clipPath={`url(#${clipMidId})`}>
+                <rect x="-24" y="-18" width="38" height="44" fill="#dc2626" />
+                {[
+                  [-4, -6], [3, -4], [-6, 1], [1, 4], [-3, 9], [4, 1], [-8, 12], [-1, 14],
+                ].map(([sx, sy], k) => (
+                  <circle key={k} cx={sx} cy={sy} r="1.15" fill="#fee2e2" opacity="0.85" />
+                ))}
+                <circle cx="9" cy="11" r="7.5" fill="#15803d" />
+                <ellipse cx="-16.5" cy="14.5" rx="6.5" ry="7.8" fill="#15803d" />
+              </g>
+              <rect x="-12" y="-18" width="22" height="8.5" rx="2.5" fill="#166534" stroke="#14532d" strokeWidth="0.7" />
+              <path d="M-10 -15.5 H8" stroke="#4ade80" strokeWidth="0.8" opacity="0.45" />
+            </g>
+          </svg>
+        </div>
+      )}
+
       {/* Inner liquid glass capsule body */}
       <div
         className="relative flex-1 flex items-center justify-between overflow-hidden"
         style={innerStyle}
       >
-        {/* Apple Liquid Glass perimeter-only specular bevel & edge flares (no interior bubble highlight) */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 rounded-[inherit]"
-          style={{
-            padding: '1.25px',
-            background:
-              'linear-gradient(135deg, rgba(255, 255, 255, 0.82) 0%, rgba(187, 247, 208, 0.26) 24%, rgba(255, 255, 255, 0.05) 50%, rgba(134, 239, 172, 0.24) 76%, rgba(255, 255, 255, 0.76) 100%)',
-            WebkitMask: 'linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)',
-            WebkitMaskComposite: 'xor',
-            mask: 'linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)',
-            maskComposite: 'exclude',
-          }}
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 rounded-[inherit]"
-          style={{
-            padding: '1.5px',
-            background:
-              'radial-gradient(46% 5px at 26% 0%, rgba(255, 255, 255, 0.92), transparent 72%), radial-gradient(42% 5px at 76% 100%, rgba(220, 252, 231, 0.78), transparent 72%)',
-            WebkitMask: 'linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)',
-            WebkitMaskComposite: 'xor',
-            mask: 'linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)',
-            maskComposite: 'exclude',
-          }}
-        />
+        {/* Apple Liquid Glass perimeter-only specular bevel & edge flares (hidden on brushed black Christmas island) */}
+        {activeTheme !== 'island-christmas-stockings' && (
+          <>
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 rounded-[inherit]"
+              style={{
+                padding: '1.25px',
+                background:
+                  'linear-gradient(135deg, rgba(255, 255, 255, 0.82) 0%, rgba(187, 247, 208, 0.26) 24%, rgba(255, 255, 255, 0.05) 50%, rgba(134, 239, 172, 0.24) 76%, rgba(255, 255, 255, 0.76) 100%)',
+                WebkitMask: 'linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)',
+                WebkitMaskComposite: 'xor',
+                mask: 'linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)',
+                maskComposite: 'exclude',
+              }}
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 rounded-[inherit]"
+              style={{
+                padding: '1.5px',
+                background:
+                  'radial-gradient(46% 5px at 26% 0%, rgba(255, 255, 255, 0.92), transparent 72%), radial-gradient(42% 5px at 76% 100%, rgba(220, 252, 231, 0.78), transparent 72%)',
+                WebkitMask: 'linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)',
+                WebkitMaskComposite: 'xor',
+                mask: 'linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)',
+                maskComposite: 'exclude',
+              }}
+            />
+          </>
+        )}
 
         {/* Starry Rose Twinkling Starfield */}
         {activeTheme === 'island-starry-rose' && (
@@ -869,7 +1179,10 @@ export function DynamicIsland({
     islandThemeId === 'island-cyberpunk' ||
     islandThemeId === 'island-cherry-blossom' ||
     islandThemeId === 'island-deep-forest' ||
-    islandThemeId === 'island-midnight-voyager';
+    islandThemeId === 'island-midnight-voyager' ||
+    islandThemeId === 'island-christmas-stockings';
+
+  const needsBottomStockingsClearance = islandThemeId === 'island-christmas-stockings';
 
   const scheduledStartLabel = useMemo(() => {
     if (!adminAbuseStatus?.nextScheduledEvent) return '';
@@ -886,13 +1199,17 @@ export function DynamicIsland({
       ref={containerRef}
       data-testid="desktop-dynamic-island-wrap"
       className={`hidden md:flex justify-center items-start w-full shrink-0 relative z-50 overflow-visible transition-all duration-300 ${
-        isLargeCallCapsule
-          ? needsTopClearance
-            ? 'h-[100px] pt-3'
-            : 'h-[92px] pt-1.5'
-          : needsTopClearance
-            ? 'h-[60px] pt-3'
-            : 'h-[48px] pt-1'
+        needsBottomStockingsClearance
+          ? isLargeCallCapsule
+            ? 'h-[144px] pt-2.5'
+            : 'h-[104px] pt-2'
+          : isLargeCallCapsule
+            ? needsTopClearance
+              ? 'h-[100px] pt-3'
+              : 'h-[92px] pt-1.5'
+            : needsTopClearance
+              ? 'h-[60px] pt-3'
+              : 'h-[48px] pt-1'
       }`}
     >
       <DynamicIslandShell

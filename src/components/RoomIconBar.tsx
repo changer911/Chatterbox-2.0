@@ -1,41 +1,29 @@
 import { useState } from 'react';
-import { Globe, X, MessageSquareText, Bell, ShoppingBag, Clapperboard, Shield, Crown, Box, Music2, Bot, Gamepad2, Snowflake, Smartphone } from 'lucide-react';
+import { Globe, X, Bell, ShoppingBag, Clapperboard, Crown, LayoutGrid } from 'lucide-react';
 import type { Room, Profile } from '@/lib/types';
 import { Avatar } from '@/components/Avatar';
 import { isSafeImageUrl } from '@/lib/security';
+import { formatBadgeCount } from '@/lib/navigationHub';
 
 interface RoomIconBarProps {
   rooms: Room[];
   activeRoom: Room | null;
-  dmActive: boolean;
   storeOpen: boolean;
-  shortsOpen: boolean;
-  avatarStudioOpen?: boolean;
-  musicOpen?: boolean;
-  botsOpen?: boolean;
-  gamesOpen?: boolean;
-  holidayOpen?: boolean;
-  bridgeOpen?: boolean;
-  bridgeUnread?: number;
+  mediaOpen: boolean;
+  extrasOpen: boolean;
+  extrasBadgeCount?: number;
   profile: Profile;
   isOwnerUser: boolean;
   allRoomsCount: number;
-  pendingRequests: number;
+  notificationsBadgeCount: number;
   adminAbuseActive?: boolean;
   onSelectRoom: (room: Room) => void;
-  onOpenDMHub: () => void;
   onOpenStore: () => void;
-  onOpenAvatarStudio?: () => void;
-  onOpenMusic?: () => void;
-  onOpenBots?: () => void;
-  onOpenGames?: () => void;
-  onOpenHoliday?: () => void;
-  onOpenBridge?: () => void;
-  onOpenShorts: () => void;
+  onOpenMedia: () => void;
+  onOpenExtras: () => void;
   onOpenProfile: () => void;
   onOpenNotifications: () => void;
-  onOpenModRooms: () => void;
-  onOpenOwnerControls: () => void;
+  onOpenOwnerHub: () => void;
   open: boolean;
   onClose: () => void;
 }
@@ -43,45 +31,36 @@ interface RoomIconBarProps {
 export function RoomIconBar({
   rooms,
   activeRoom,
-  dmActive,
   storeOpen,
-  shortsOpen,
-  avatarStudioOpen = false,
-  musicOpen = false,
-  botsOpen = false,
-  gamesOpen = false,
-  holidayOpen = false,
-  bridgeOpen = false,
-  bridgeUnread = 0,
+  mediaOpen,
+  extrasOpen,
+  extrasBadgeCount = 0,
   profile,
   isOwnerUser,
   allRoomsCount,
-  pendingRequests,
+  notificationsBadgeCount,
   adminAbuseActive = false,
   onSelectRoom,
-  onOpenDMHub,
   onOpenStore,
-  onOpenAvatarStudio,
-  onOpenMusic,
-  onOpenBots,
-  onOpenGames,
-  onOpenHoliday,
-  onOpenBridge,
-  onOpenShorts,
+  onOpenMedia,
+  onOpenExtras,
   onOpenProfile,
   onOpenNotifications,
-  onOpenModRooms,
-  onOpenOwnerControls,
+  onOpenOwnerHub,
   open,
   onClose,
 }: RoomIconBarProps) {
   const [iconErrors, setIconErrors] = useState<Record<string, boolean>>({});
+  const notifLabel = formatBadgeCount(notificationsBadgeCount);
+  const extrasLabel = formatBadgeCount(extrasBadgeCount);
+
   return (
     <>
       {open && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-xs z-30 md:hidden" onClick={onClose} />
       )}
       <aside
+        aria-label="Workspace navigation"
         className={`fixed md:relative z-40 md:z-auto inset-y-0 left-0 w-[76px] rounded-none md:rounded-2xl ios-liquid-panel border-r md:border border-purple-400/25 flex flex-col items-center py-3 gap-2 shadow-2xl transition-transform duration-400 ease-[cubic-bezier(0.34,1.4,0.64,1)] ${
           open ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
         }`}
@@ -93,6 +72,7 @@ export function RoomIconBar({
         }}
       >
         <button
+          type="button"
           onClick={onClose}
           className="md:hidden text-[#8fb889] hover:text-white p-1 rounded-lg hover:bg-[#163322] transition-colors absolute top-2 right-2"
           aria-label="Close"
@@ -100,12 +80,17 @@ export function RoomIconBar({
           <X className="w-4 h-4" />
         </button>
 
-        {/* Profile avatar button */}
+        {/* Profile & 3D Avatar Customization button */}
         <button
-          onClick={onOpenProfile}
-          className="w-12 h-12 rounded-2xl hover:rounded-xl bg-[#102619] hover:bg-[#1a3d28] transition-all duration-200 flex items-center justify-center shrink-0 mb-1 relative"
-          aria-label="View profile"
-          title="View profile"
+          type="button"
+          data-testid="rail-profile-btn"
+          onClick={() => {
+            onOpenProfile();
+            onClose();
+          }}
+          className="w-12 h-12 rounded-2xl hover:rounded-xl bg-[#102619] hover:bg-[#1a3d28] transition-all duration-200 flex items-center justify-center shrink-0 mb-1 relative cursor-pointer"
+          aria-label="Customize profile & 3D avatar"
+          title="Customize profile & 3D avatar"
         >
           <Avatar
             username={profile.username}
@@ -118,48 +103,31 @@ export function RoomIconBar({
 
         <div className="w-8 h-px bg-purple-400/30 my-1" />
 
+        {/* Single unified Owner Controls button (Admin Abuse | Roles & Access | All Rooms) */}
         {isOwnerUser && (
-          <>
-            <button
-              type="button"
-              data-testid="rail-owner-controls-btn"
-              onClick={() => {
-                onOpenOwnerControls();
-                onClose();
-              }}
-              className={`w-12 h-12 rounded-2xl flex items-center justify-center transition-all duration-200 hover:rounded-xl shrink-0 iphone-glass-btn ${
-                adminAbuseActive
-                  ? 'iphone-glass-btn-active text-[#fde047] ring-2 ring-fuchsia-400/60'
-                  : 'iphone-glass-btn-subtle text-[#c084fc] hover:text-white'
-              }`}
-              aria-label="Owner Controls & Admin Abuse"
-              title="Owner Controls & Admin Abuse"
-            >
-              <Crown className="w-5 h-5" />
-            </button>
-            <button
-              type="button"
-              data-testid="rail-mod-rooms-btn"
-              onClick={() => {
-                onOpenModRooms();
-                onClose();
-              }}
-              className="w-12 h-12 rounded-2xl flex items-center justify-center transition-all duration-200 hover:rounded-xl shrink-0 iphone-glass-btn iphone-glass-btn-subtle text-[#9CFC33] hover:text-white relative"
-              aria-label={`All Created Rooms (${allRoomsCount})`}
-              title={`All Created Rooms (${allRoomsCount})`}
-            >
-              <Shield className="w-5 h-5" />
-              <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#309C48] text-white text-[10px] font-bold flex items-center justify-center tabular-nums ring-2 ring-[#09150d]">
-                {allRoomsCount > 99 ? '99+' : allRoomsCount}
-              </span>
-            </button>
-          </>
+          <button
+            type="button"
+            data-testid="rail-owner-controls-btn"
+            onClick={() => {
+              onOpenOwnerHub();
+              onClose();
+            }}
+            className={`w-12 h-12 rounded-2xl flex items-center justify-center transition-all duration-200 hover:rounded-xl shrink-0 relative iphone-glass-btn cursor-pointer ${
+              adminAbuseActive
+                ? 'iphone-glass-btn-active text-[#fde047] ring-2 ring-fuchsia-400/60'
+                : 'iphone-glass-btn-subtle text-[#c084fc] hover:text-white'
+            }`}
+            aria-label={`Owner Controls (${allRoomsCount} rooms)`}
+            title={`Owner Controls: Admin Abuse, Roles & Access, All Rooms (${allRoomsCount})`}
+          >
+            <Crown className="w-5 h-5" />
+          </button>
         )}
 
         {/* Scrollable server list */}
         <div className="flex-1 overflow-y-auto overflow-x-hidden flex flex-col items-center gap-2 w-full scrollbar-thin min-h-0">
           {rooms.map((room) => {
-            const isActive = activeRoom?.id === room.id && !dmActive && !storeOpen;
+            const isActive = activeRoom?.id === room.id && !storeOpen && !mediaOpen && !extrasOpen;
             const label = room.name.length <= 4 ? room.name : room.name.slice(0, 2).toUpperCase();
             return (
               <div key={room.id} className="relative group w-full flex justify-center">
@@ -167,13 +135,15 @@ export function RoomIconBar({
                   <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-9 rounded-r-full bg-[#9CFC33] shadow-[0_0_8px_#9CFC33]" />
                 )}
                 <button
+                  type="button"
                   onClick={() => onSelectRoom(room)}
-                  className={`w-12 h-12 rounded-2xl flex items-center justify-center font-bold text-sm transition-all duration-200 overflow-hidden iphone-glass-btn ${
+                  className={`w-12 h-12 rounded-2xl flex items-center justify-center font-bold text-sm transition-all duration-200 overflow-hidden iphone-glass-btn cursor-pointer ${
                     isActive
                       ? 'iphone-glass-btn-active text-white rounded-xl'
                       : 'iphone-glass-btn-subtle text-[#b9c7b5] hover:text-white hover:rounded-xl'
                   }`}
                   title={room.name}
+                  aria-label={room.name}
                 >
                   {room.icon_url && isSafeImageUrl(room.icon_url) && !iconErrors[room.id] ? (
                     <img
@@ -201,151 +171,60 @@ export function RoomIconBar({
           })}
         </div>
 
-        {/* YouTube Shorts button */}
+        <div className="w-8 h-px bg-purple-400/25 my-0.5" />
+
+        {/* Unified Media Hub (YouTube Shorts & Music tabs) */}
         <button
-          data-testid="rail-shorts-btn"
-          onClick={onOpenShorts}
-          className={`w-12 h-12 rounded-2xl flex items-center justify-center transition-all duration-200 hover:rounded-xl shrink-0 iphone-glass-btn ${
-            shortsOpen
+          type="button"
+          data-testid="rail-media-btn"
+          onClick={() => {
+            onOpenMedia();
+            onClose();
+          }}
+          className={`w-12 h-12 rounded-2xl flex items-center justify-center transition-all duration-200 hover:rounded-xl shrink-0 iphone-glass-btn cursor-pointer ${
+            mediaOpen
               ? 'iphone-glass-btn-active text-[#9CFC33] rounded-xl'
               : 'iphone-glass-btn-subtle text-[#9CFC33] hover:text-white'
           }`}
-          aria-label="YouTube Shorts"
-          title="YouTube Shorts"
+          aria-label="Shorts & Music"
+          title="Media: YouTube Shorts & Music"
         >
           <Clapperboard className="w-5 h-5" />
         </button>
 
-        {/* Holiday Hub (Christmas & New Year) button */}
-        {onOpenHoliday && (
-          <button
-            data-testid="rail-holiday-btn"
-            onClick={() => {
-              onOpenHoliday();
-              onClose();
-            }}
-            className={`w-12 h-12 rounded-2xl flex items-center justify-center transition-all duration-200 hover:rounded-xl shrink-0 iphone-glass-btn ${
-              holidayOpen
-                ? 'iphone-glass-btn-active text-[#f6d365] rounded-xl'
-                : 'iphone-glass-btn-subtle text-[#f6d365] hover:text-white'
-            }`}
-            aria-label="Christmas & New Year Hub"
-            title="Christmas & New Year Hub"
-          >
-            <Snowflake className="w-5 h-5" />
-          </button>
-        )}
-
-        {/* PhoneNo & Linked Apps Bridge button */}
-        {onOpenBridge && (
-          <button
-            data-testid="rail-bridge-btn"
-            onClick={() => {
-              onOpenBridge();
-              onClose();
-            }}
-            className={`w-12 h-12 rounded-2xl flex items-center justify-center transition-all duration-200 hover:rounded-xl shrink-0 relative iphone-glass-btn ${
-              bridgeOpen
-                ? 'iphone-glass-btn-active text-emerald-300 rounded-xl'
-                : 'iphone-glass-btn-subtle text-emerald-300 hover:text-white'
-            }`}
-            aria-label="Phone & Linked Apps Inbox"
-            title="Phone & Linked Apps (WhatsApp, Discord, Replit)"
-          >
-            <Smartphone className="w-5 h-5" />
-            {bridgeUnread > 0 && (
-              <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#f6d365] text-[#05140e] text-[10px] font-bold flex items-center justify-center tabular-nums ring-2 ring-[#05140e]">
-                {bridgeUnread > 9 ? '9+' : bridgeUnread}
-              </span>
-            )}
-          </button>
-        )}
-
-        {/* Game Arcade & Maker button */}
-        {onOpenGames && (
-          <button
-            data-testid="rail-games-btn"
-            onClick={() => {
-              onOpenGames();
-              onClose();
-            }}
-            className={`w-12 h-12 rounded-2xl flex items-center justify-center transition-all duration-200 hover:rounded-xl shrink-0 iphone-glass-btn ${
-              gamesOpen
-                ? 'iphone-glass-btn-active text-[#9CFC33] rounded-xl'
-                : 'iphone-glass-btn-subtle text-[#9CFC33] hover:text-white'
-            }`}
-            aria-label="Game Arcade & AI Maker"
-            title="Game Arcade & AI Maker"
-          >
-            <Gamepad2 className="w-5 h-5" />
-          </button>
-        )}
-
-        {/* AI Chatbots & Lounge button */}
-        {onOpenBots && (
-          <button
-            data-testid="rail-bots-btn"
-            onClick={() => {
-              onOpenBots();
-              onClose();
-            }}
-            className={`w-12 h-12 rounded-2xl flex items-center justify-center transition-all duration-200 hover:rounded-xl shrink-0 iphone-glass-btn ${
-              botsOpen
-                ? 'iphone-glass-btn-active text-[#c084fc] rounded-xl'
-                : 'iphone-glass-btn-subtle text-[#c084fc] hover:text-white'
-            }`}
-            aria-label="AI Chatbots & Lounge"
-            title="AI Chatbots & Lounge"
-          >
-            <Bot className="w-5 h-5" />
-          </button>
-        )}
-
-        {/* Music Hub (Spotify & YT Music) button */}
-        {onOpenMusic && (
-          <button
-            data-testid="rail-music-btn"
-            onClick={() => {
-              onOpenMusic();
-              onClose();
-            }}
-            className={`w-12 h-12 rounded-2xl flex items-center justify-center transition-all duration-200 hover:rounded-xl shrink-0 iphone-glass-btn ${
-              musicOpen
-                ? 'iphone-glass-btn-active text-[#1db954] rounded-xl'
-                : 'iphone-glass-btn-subtle text-[#1db954] hover:text-white'
-            }`}
-            aria-label="Spotify & YouTube Music"
-            title="Spotify & YouTube Music"
-          >
-            <Music2 className="w-5 h-5" />
-          </button>
-        )}
-
-        {/* 3D Avatar Studio button */}
-        {onOpenAvatarStudio && (
-          <button
-            data-testid="rail-avatar-studio-btn"
-            onClick={() => {
-              onOpenAvatarStudio();
-              onClose();
-            }}
-            className={`w-12 h-12 rounded-2xl flex items-center justify-center transition-all duration-200 hover:rounded-xl shrink-0 iphone-glass-btn ${
-              avatarStudioOpen
-                ? 'iphone-glass-btn-active text-[#9CFC33] rounded-xl'
-                : 'iphone-glass-btn-subtle text-sky-300 hover:text-white'
-            }`}
-            aria-label="3D Avatar Studio"
-            title="3D Avatar Studio"
-          >
-            <Box className="w-5 h-5" />
-          </button>
-        )}
-
-        {/* Dopes Store button */}
+        {/* Unified Hub (Games, Connect Phone & Winter Update tabs) */}
         <button
+          type="button"
+          data-testid="rail-extras-btn"
+          onClick={() => {
+            onOpenExtras();
+            onClose();
+          }}
+          className={`w-12 h-12 rounded-2xl flex items-center justify-center transition-all duration-200 hover:rounded-xl shrink-0 relative iphone-glass-btn cursor-pointer ${
+            extrasOpen
+              ? 'iphone-glass-btn-active text-[#f6d365] rounded-xl'
+              : 'iphone-glass-btn-subtle text-[#f6d365] hover:text-white'
+          }`}
+          aria-label="Games, Connect Phone & Winter Update"
+          title="Hub: Games, Connect Phone & Winter Update"
+        >
+          <LayoutGrid className="w-5 h-5" />
+          {extrasLabel && (
+            <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#f6d365] text-[#05140e] text-[10px] font-bold flex items-center justify-center tabular-nums ring-2 ring-[#05140e]">
+              {extrasLabel}
+            </span>
+          )}
+        </button>
+
+        {/* Dopes Store (kept as is) */}
+        <button
+          type="button"
           data-testid="rail-dopes-store-btn"
-          onClick={onOpenStore}
-          className={`w-12 h-12 rounded-2xl flex items-center justify-center transition-all duration-200 hover:rounded-xl shrink-0 iphone-glass-btn ${
+          onClick={() => {
+            onOpenStore();
+            onClose();
+          }}
+          className={`w-12 h-12 rounded-2xl flex items-center justify-center transition-all duration-200 hover:rounded-xl shrink-0 iphone-glass-btn cursor-pointer ${
             storeOpen
               ? 'iphone-glass-btn-primary text-[#fde047] rounded-xl'
               : 'iphone-glass-btn-subtle text-[#fde047] hover:text-white'
@@ -356,33 +235,24 @@ export function RoomIconBar({
           <ShoppingBag className="w-5 h-5" />
         </button>
 
-        {/* Notifications bell */}
+        {/* Notifications (replaces separate Direct Messages button; opens Notifications & Friend Requests drawer) */}
         <button
-          onClick={onOpenNotifications}
-          className="w-12 h-12 rounded-2xl iphone-glass-btn iphone-glass-btn-subtle text-[#b9c7b5] hover:text-[#fde047] flex items-center justify-center transition-all duration-200 hover:rounded-xl shrink-0 relative"
+          type="button"
+          data-testid="rail-notifications-btn"
+          onClick={() => {
+            onOpenNotifications();
+            onClose();
+          }}
+          className="w-12 h-12 rounded-2xl iphone-glass-btn iphone-glass-btn-subtle text-[#b9c7b5] hover:text-[#fde047] flex items-center justify-center transition-all duration-200 hover:rounded-xl shrink-0 relative cursor-pointer"
           aria-label="Notifications"
-          title="Notifications"
+          title="Notifications, Friend Requests & Direct Messages"
         >
           <Bell className="w-5 h-5" />
-          {pendingRequests > 0 && (
-            <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center ring-2 ring-[#09150d]">
-              {pendingRequests > 9 ? '9+' : pendingRequests}
+          {notifLabel && (
+            <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center tabular-nums ring-2 ring-[#09150d]">
+              {notifLabel}
             </span>
           )}
-        </button>
-
-        {/* DM Hub button */}
-        <button
-          onClick={onOpenDMHub}
-          className={`w-12 h-12 rounded-2xl flex items-center justify-center transition-all duration-200 hover:rounded-xl shrink-0 iphone-glass-btn ${
-            dmActive
-              ? 'iphone-glass-btn-active text-white rounded-xl'
-              : 'iphone-glass-btn-subtle text-[#b9c7b5] hover:text-white'
-          }`}
-          aria-label="Direct Messages"
-          title="Direct Messages"
-        >
-          <MessageSquareText className="w-5 h-5" />
         </button>
       </aside>
     </>

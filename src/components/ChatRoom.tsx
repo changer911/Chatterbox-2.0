@@ -10,6 +10,15 @@ import { formatBotReplyForChat, parseBotMention } from '@/lib/chatbots';
 import type { Message, PresenceUser, Profile, Room, Poll } from '@/lib/types';
 import { getRoleBadge } from '@/lib/roles';
 import { getDopeProgress } from '@/lib/dopesStore';
+import {
+  applyTypingPayload,
+  formatTypingLabel,
+  getActiveTypingUsers,
+  TYPING_IDLE_STOP_MS,
+  TYPING_THROTTLE_MS,
+  type TypingBroadcastPayload,
+  type TypingEntry,
+} from '@/lib/typing';
 import { findYouTubeShortsUrlsInText, type ShortVideo } from '@/lib/youtubeShorts';
 import { Avatar } from '@/components/Avatar';
 import { EmojiPicker } from '@/components/EmojiPicker';
@@ -52,10 +61,12 @@ import {
   resolveNameplateKey,
 } from '@/components/doomsday/ProfileNameplate';
 import {
-  ShortsFeedView,
   type ShareShortResult,
   type ShareShortTarget,
 } from '@/components/doomsday/ShortsFeedView';
+import { MediaHubView } from '@/components/MediaHubView';
+import type { MediaHubTab } from '@/lib/navigationHub';
+import type { MusicItem } from '@/lib/musicHub';
 import { InlineShortCard } from '@/components/doomsday/InlineShortCard';
 import type { FriendWithProfile } from '@/hooks/useFriends';
 
@@ -70,6 +81,14 @@ interface ChatRoomProps {
   canModerateUser: boolean;
   storeOpen: boolean;
   shortsOpen: boolean;
+  mediaHubTab?: MediaHubTab;
+  onMediaHubTabChange?: (tab: MediaHubTab) => void;
+  currentTrack?: MusicItem | null;
+  savedTracks?: MusicItem[];
+  onPlayTrack?: (item: MusicItem) => void;
+  onToggleSaveTrack?: (item: MusicItem) => void;
+  onShareTrackToChat?: (item: MusicItem) => Promise<void>;
+  onCloseTrack?: () => void;
   initialShortVideoId: string | null;
   onClearInitialShortVideo: () => void;
   hammerEnabled: boolean;
@@ -90,6 +109,7 @@ interface ChatRoomProps {
   }>;
   onTriggerMjolnir: () => void;
   onTriggerDoomDelete: () => void;
+  onTriggerImageDeleteTree?: () => void;
   onTriggerShieldRoll: () => void;
   onMessageSentForDopes: () => Promise<void>;
   onSignOut: () => Promise<void>;
@@ -192,6 +212,14 @@ export function ChatRoom({
   canModerateUser,
   storeOpen,
   shortsOpen,
+  mediaHubTab = 'shorts',
+  onMediaHubTabChange,
+  currentTrack = null,
+  savedTracks = [],
+  onPlayTrack,
+  onToggleSaveTrack,
+  onShareTrackToChat,
+  onCloseTrack,
   initialShortVideoId,
   onClearInitialShortVideo,
   hammerEnabled,
@@ -208,6 +236,7 @@ export function ChatRoom({
   onBuyOrToggleDesign,
   onTriggerMjolnir,
   onTriggerDoomDelete,
+  onTriggerImageDeleteTree,
   onTriggerShieldRoll,
   onMessageSentForDopes,
   onSignOut,
@@ -231,6 +260,8 @@ export function ChatRoom({
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [, setPresence] = useState<Record<string, PresenceUser>>({});
+  const [typingUsers, setTypingUsers] = useState<Record<string, TypingEntry>>({});
+  const [typingTick, setTypingTick] = useState(0);
   const [loadingMore, setLoadingMore] = useState(false);
   const [hasMore, setHasMore] = useState(true);
   const [sending, setSending] = useState(false);
@@ -308,6 +339,76 @@ export function ChatRoom({
   const isPinnedRef = useRef(true);
   const oldestRef = useRef<string | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
+  const typingChannelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
+  const typingLastSentRef = useRef(0);
+  const typingIsActiveRef = useRef(false);
+  const typingIdleTimerRef = useRef<number | null>(null);
+
+  const emitTyping = useCallback(
+    (isTyping: boolean, force = false) => {
+      const ch = typingChannelRef.current;
+      if (!ch || !canSend) return;
+      const now = Date.now();
+      if (isTyping) {
+        if (!force && typingIsActiveRef.current && now - typingLastSentRef.current < TYPING_THROTTLE_MS) {
+          return;
+        }
+        typingIsActiveRef.current = true;
+        typingLastSentRef.current = now;
+      } else {
+        if (!force && !typingIsActiveRef.current) return;
+        typingIsActiveRef.current = false;
+        typingLastSentRef.current = 0;
+      }
+      const payload: TypingBroadcastPayload = {
+        user_id: profile.id,
+        display_name: profile.display_name || profile.username,
+        username: profile.username,
+        is_typing: isTyping,
+        sub_room_id: subRoomId ?? null,
+      };
+      void ch.send({ type: 'broadcast', event: 'typing', payload });
+    },
+    [canSend, profile.id, profile.display_name, profile.username, subRoomId],
+  );
+
+  const notifyComposerTyping = useCallback(
+    (nextText: string) => {
+      if (typingIdleTimerRef.current !== null) {
+        window.clearTimeout(typingIdleTimerRef.current);
+        typingIdleTimerRef.current = null;
+      }
+      if (!nextText.trim()) {
+        emitTyping(false);
+        return;
+      }
+      emitTyping(true);
+      typingIdleTimerRef.current = window.setTimeout(() => {
+        typingIdleTimerRef.current = null;
+        emitTyping(false);
+      }, TYPING_IDLE_STOP_MS);
+    },
+    [emitTyping],
+  );
+
+  // Prune stale remote typing entries automatically while anyone is typing
+  useEffect(() => {
+    if (Object.keys(typingUsers).length === 0) return;
+    const timer = window.setInterval(() => {
+      const now = Date.now();
+      setTypingTick(now);
+      setTypingUsers((prev) => {
+        const active = getActiveTypingUsers(prev, now, profile.id);
+        if (active.length === Object.keys(prev).length) return prev;
+        const next: Record<string, TypingEntry> = {};
+        active.forEach((entry) => {
+          next[entry.userId] = entry;
+        });
+        return next;
+      });
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [typingUsers, profile.id]);
 
   const scrollToBottom = useCallback((behavior: ScrollBehavior = 'smooth') => {
     bottomRef.current?.scrollIntoView({ behavior });
@@ -537,18 +638,35 @@ export function ChatRoom({
     setMessageAvatars({});
     setPollsMap({});
     setReplyTo(null);
+    setTypingUsers({});
+    typingIsActiveRef.current = false;
+    typingLastSentRef.current = 0;
+    if (typingIdleTimerRef.current !== null) {
+      window.clearTimeout(typingIdleTimerRef.current);
+      typingIdleTimerRef.current = null;
+    }
     oldestRef.current = null;
     loadInitial();
     onRoomRead(room.id);
 
     const channel = supabase
-      .channel(`room-${room.id}-${subRoomId ?? 'null'}`, { config: { presence: { key: profile.id } } })
+      .channel(`room-${room.id}-${subRoomId ?? 'null'}`, {
+        config: { presence: { key: profile.id }, broadcast: { self: false } },
+      })
       .on(
         'postgres_changes',
         { event: 'INSERT', schema: 'public', table: 'messages', filter: `room_id=eq.${room.id}` },
         (payload) => {
           const msg = payload.new as Message;
           if (subRoomId ? msg.sub_room_id !== subRoomId : msg.sub_room_id !== null) return;
+          if (msg.user_id && msg.user_id !== profile.id) {
+            setTypingUsers((prev) => {
+              if (!(msg.user_id in prev)) return prev;
+              const next = { ...prev };
+              delete next[msg.user_id];
+              return next;
+            });
+          }
           setMessages((prev) => {
             if (prev.some((m) => m.id === msg.id)) return prev;
             const ownOptimistic = prev.find(
@@ -595,6 +713,17 @@ export function ChatRoom({
           }));
         },
       )
+      .on(
+        'broadcast',
+        { event: 'typing' },
+        ({ payload }: { payload: TypingBroadcastPayload }) => {
+          const now = Date.now();
+          setTypingTick(now);
+          setTypingUsers((prev) =>
+            applyTypingPayload(prev, payload, profile.id, subRoomId ?? null, now),
+          );
+        },
+      )
       .on('presence', { event: 'sync' }, () => {
         const state = channel.presenceState() as Record<
           string,
@@ -622,10 +751,33 @@ export function ChatRoom({
         }
       });
 
+    typingChannelRef.current = channel;
+
     return () => {
+      if (typingIdleTimerRef.current !== null) {
+        window.clearTimeout(typingIdleTimerRef.current);
+        typingIdleTimerRef.current = null;
+      }
+      if (typingIsActiveRef.current) {
+        typingIsActiveRef.current = false;
+        void channel.send({
+          type: 'broadcast',
+          event: 'typing',
+          payload: {
+            user_id: profile.id,
+            display_name: profile.display_name || profile.username,
+            username: profile.username,
+            is_typing: false,
+            sub_room_id: subRoomId ?? null,
+          } satisfies TypingBroadcastPayload,
+        });
+      }
+      if (typingChannelRef.current === channel) {
+        typingChannelRef.current = null;
+      }
       supabase.removeChannel(channel);
     };
-  }, [room.id, subRoomId, profile.id, profile.username, profile.avatar_url, loadInitial, scrollToBottom, fetchMessageAvatars, fetchMessageReads, markMessagesRead, onRoomRead, fetchPolls, loadMeetings]);
+  }, [room.id, subRoomId, profile.id, profile.username, profile.display_name, profile.avatar_url, loadInitial, scrollToBottom, fetchMessageAvatars, fetchMessageReads, markMessagesRead, onRoomRead, fetchPolls, loadMeetings]);
 
   const handleScroll = () => {
     const el = scrollRef.current;
@@ -685,6 +837,11 @@ export function ChatRoom({
     const text = rawText.trim();
     if (!text || sending || !canSend) return;
     setSending(true);
+    if (typingIdleTimerRef.current !== null) {
+      window.clearTimeout(typingIdleTimerRef.current);
+      typingIdleTimerRef.current = null;
+    }
+    emitTyping(false);
     if (clearComposer) setInput('');
 
     const tempId = `optimistic-${Date.now()}`;
@@ -1068,7 +1225,11 @@ export function ChatRoom({
       else void deleteMessageForMe(msg);
       return;
     }
-    onTriggerDoomDelete();
+    if (onTriggerImageDeleteTree) {
+      onTriggerImageDeleteTree();
+    } else {
+      onTriggerDoomDelete();
+    }
     setDeletingMsgId(msg.id);
     window.setTimeout(() => {
       if (mode === 'own') void deleteMessageOwn(msg);
@@ -1128,19 +1289,24 @@ export function ChatRoom({
   const insertEmoji = useCallback((emoji: string) => {
     const inputEl = inputRef.current;
     if (!inputEl) {
-      setInput((prev) => prev + emoji);
+      setInput((prev) => {
+        const next = prev + emoji;
+        notifyComposerTyping(next);
+        return next;
+      });
       return;
     }
     const start = inputEl.selectionStart ?? inputEl.value.length;
     const end = inputEl.selectionEnd ?? inputEl.value.length;
     const next = inputEl.value.slice(0, start) + emoji + inputEl.value.slice(end);
     setInput(next);
+    notifyComposerTyping(next);
     requestAnimationFrame(() => {
       inputEl.focus();
       const pos = start + emoji.length;
       inputEl.setSelectionRange(pos, pos);
     });
-  }, []);
+  }, [notifyComposerTyping]);
 
   const RoomIcon = isDM ? MessageCircle : room.is_public ? Globe : Hash;
   const dmOtherId = isDM && !isModInspectingDM
@@ -1194,10 +1360,10 @@ export function ChatRoom({
                 </div>
                 <div className="min-w-0">
                   <h1 className="text-[#eef5ec] font-bold text-sm sm:text-base leading-tight truncate">
-                    YouTube Shorts
+                    Shorts &amp; Music
                   </h1>
                   <p className="text-[#b9c7b5] text-[11px] truncate hidden sm:block">
-                    Watch &amp; share personalized YouTube Shorts
+                    Watch YouTube Shorts &amp; listen to Spotify or YouTube Music
                   </p>
                 </div>
               </>
@@ -1504,18 +1670,26 @@ export function ChatRoom({
         </header>
 
         {shortsOpen ? (
-          <ShortsFeedView
+          <MediaHubView
+            activeTab={mediaHubTab}
+            onTabChange={(next) => onMediaHubTabChange?.(next)}
+            onBackToChat={onCloseShorts}
             profile={profile}
             isOwnerUser={isOwnerUser}
             rooms={allRooms}
             friends={friends}
             activeRoom={room}
             activeSubRoomName={activeSubRoomName}
-            initialVideoId={initialShortVideoId}
-            onClearInitialVideo={onClearInitialShortVideo}
+            initialShortVideoId={initialShortVideoId}
+            onClearInitialShortVideo={onClearInitialShortVideo}
             onShareShortToTarget={handleShareShortToTarget}
             onNavigateToSharedTarget={onNavigateToSharedTarget}
-            onBackToChat={onCloseShorts}
+            currentTrack={currentTrack}
+            savedTracks={savedTracks}
+            onPlayTrack={(track) => onPlayTrack?.(track)}
+            onToggleSaveTrack={(track) => onToggleSaveTrack?.(track)}
+            onShareTrackToChat={onShareTrackToChat}
+            onCloseTrack={() => onCloseTrack?.()}
           />
         ) : storeOpen ? (
           <DopesStoreView
@@ -1990,6 +2164,47 @@ export function ChatRoom({
               </div>
             )}
 
+            {/* Live typing indicator */}
+            {(() => {
+              const activeTypers = getActiveTypingUsers(
+                typingUsers,
+                typingTick || Date.now(),
+                profile.id,
+              );
+              const typingLabel = formatTypingLabel(activeTypers);
+              if (!typingLabel) return null;
+              return (
+                <div
+                  data-testid="typing-indicator"
+                  role="status"
+                  aria-live="polite"
+                  className="px-4 sm:px-6 py-1.5 border-t border-[#86efac]/20 backdrop-blur-md shrink-0"
+                  style={{
+                    background:
+                      'linear-gradient(90deg, rgba(10, 34, 20, 0.78) 0%, rgba(16, 48, 29, 0.65) 100%)',
+                  }}
+                >
+                  <div className="max-w-3xl mx-auto flex items-center gap-2 text-xs text-[#bbf7d0]">
+                    <span className="inline-flex items-center gap-0.5 shrink-0" aria-hidden="true">
+                      <span
+                        className="w-1.5 h-1.5 rounded-full bg-[#9CFC33] animate-bounce"
+                        style={{ animationDelay: '0ms', animationDuration: '1.1s' }}
+                      />
+                      <span
+                        className="w-1.5 h-1.5 rounded-full bg-[#fde047] animate-bounce"
+                        style={{ animationDelay: '160ms', animationDuration: '1.1s' }}
+                      />
+                      <span
+                        className="w-1.5 h-1.5 rounded-full bg-[#86efac] animate-bounce"
+                        style={{ animationDelay: '320ms', animationDuration: '1.1s' }}
+                      />
+                    </span>
+                    <span className="truncate font-medium tracking-wide">{typingLabel}…</span>
+                  </div>
+                </div>
+              );
+            })()}
+
             <div
               className="border-t border-[#86efac]/30 backdrop-blur-xl px-3 sm:px-6 py-2.5 sm:py-3 shrink-0"
               style={{
@@ -2084,7 +2299,11 @@ export function ChatRoom({
                         ref={inputRef}
                         type="text"
                         value={input}
-                        onChange={(e) => setInput(e.target.value)}
+                        onChange={(e) => {
+                          const next = e.target.value;
+                          setInput(next);
+                          notifyComposerTyping(next);
+                        }}
                         placeholder={
                           isOwnerUser
                             ? isDM

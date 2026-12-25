@@ -26,19 +26,20 @@ export const BACKGROUNDS: ChatBackground[] = [
     },
   },
   {
-    id: 'christmas-eve-pine',
-    name: 'Christmas Eve Pine',
-    style: {
-      backgroundColor: '#061710',
-      backgroundImage:
-        'radial-gradient(ellipse 75% 55% at 50% 0%, rgba(246, 211, 101, 0.14), transparent 55%), linear-gradient(160deg, #072016 0%, #04130d 55%, #16090e 100%)',
-    },
-    preview: {
-      backgroundColor: '#072016',
-      backgroundImage:
-        'linear-gradient(160deg, #0f4c35 0%, #062117 55%, #4c0519 100%)',
-    },
+  id: 'christmas-special',
+  name: 'christmas special',
+  style: {
+    backgroundImage: 'url("https://english.mathrubhumi.com/lifestyle/christmas-eve-2026-wishes-messages-date-significance-ao3e5t5w")',
+    backgroundSize: 'cover',
+    backgroundPosition: 'center',
+    backgroundRepeat: 'no-repeat',
   },
+  preview: {
+    backgroundImage: 'url("https://english.mathrubhumi.com/lifestyle/christmas-eve-2026-wishes-messages-date-significance-ao3e5t5w")',
+    backgroundSize: 'cover',
+    backgroundPosition: 'center',
+  },
+},
   {
     id: 'newyear-gold-obsidian',
     name: 'New Year Gold',

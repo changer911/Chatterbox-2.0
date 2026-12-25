@@ -33,6 +33,7 @@ interface ModRoomsModalProps {
   onSelectRoom: (room: Room) => void;
   onDeleteRoom: (roomId: string) => Promise<{ ok: boolean; error?: string }>;
   onDeleteAllCreatedRooms: () => Promise<{ ok: boolean; deletedCount: number; error?: string }>;
+  embedded?: boolean;
 }
 
 const FILTER_TABS: { id: ModRoomFilter; label: string }[] = [
@@ -59,6 +60,7 @@ export function ModRoomsModal({
   onSelectRoom,
   onDeleteRoom,
   onDeleteAllCreatedRooms,
+  embedded = false,
 }: ModRoomsModalProps) {
   const [filter, setFilter] = useState<ModRoomFilter>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -75,13 +77,13 @@ export function ModRoomsModal({
   const [deletingAll, setDeletingAll] = useState(false);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || embedded) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [open, onClose]);
+  }, [open, onClose, embedded]);
 
   useEffect(() => {
     if (!open) return;
@@ -175,88 +177,44 @@ export function ModRoomsModal({
     setConfirmDeleteAll(false);
   };
 
-  return (
-    <div
-      className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6"
-      onClick={onClose}
-      role="presentation"
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="mod-rooms-modal-title"
-        data-testid="mod-rooms-modal"
-        className="ios-liquid-panel ios-spring-pop w-full max-w-3xl max-h-[86vh] flex flex-col rounded-2xl border border-purple-400/35 shadow-2xl overflow-hidden text-[#eef5ec]"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Header */}
-        <div
-          className="px-5 py-4 border-b border-purple-400/30 flex flex-wrap items-center justify-between gap-3 shrink-0"
-          style={{
-            background:
-              'linear-gradient(135deg, rgba(36, 16, 62, 0.85) 0%, rgba(13, 31, 20, 0.92) 100%)',
-          }}
+  const deleteAllControl = deletableCount > 0 ? (
+    confirmDeleteAll ? (
+      <div className="flex items-center gap-1.5 bg-rose-950/75 border border-rose-400/45 rounded-xl px-2.5 py-1">
+        <span className="text-[11px] font-semibold text-rose-100">
+          Delete all {deletableCount}?
+        </span>
+        <button
+          type="button"
+          data-testid="confirm-delete-all-rooms-btn"
+          disabled={deletingAll}
+          onClick={handleDeleteAll}
+          className="px-2 py-1 rounded-lg text-[11px] font-bold bg-rose-600 hover:bg-rose-500 text-white disabled:opacity-50"
         >
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-xl bg-purple-500/20 border border-purple-400/45 flex items-center justify-center shrink-0">
-              <Shield className="w-5 h-5 text-[#9CFC33]" />
-            </div>
-            <div className="min-w-0">
-              <h2 id="mod-rooms-modal-title" className="text-base font-bold text-[#eef5ec] truncate">
-                All Created Rooms
-              </h2>
-              <p className="text-xs text-[#b8a8d8] truncate">
-                Owner directory across every created server and direct message
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2 shrink-0">
-            {deletableCount > 0 && (
-              confirmDeleteAll ? (
-                <div className="flex items-center gap-1.5 bg-rose-950/75 border border-rose-400/45 rounded-xl px-2.5 py-1">
-                  <span className="text-[11px] font-semibold text-rose-100">
-                    Delete all {deletableCount}?
-                  </span>
-                  <button
-                    type="button"
-                    data-testid="confirm-delete-all-rooms-btn"
-                    disabled={deletingAll}
-                    onClick={handleDeleteAll}
-                    className="px-2 py-1 rounded-lg text-[11px] font-bold bg-rose-600 hover:bg-rose-500 text-white disabled:opacity-50"
-                  >
-                    {deletingAll ? 'Deleting...' : 'Yes'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setConfirmDeleteAll(false)}
-                    className="px-2 py-1 rounded-lg text-[11px] font-semibold bg-white/10 hover:bg-white/20 text-white"
-                  >
-                    No
-                  </button>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  data-testid="delete-all-created-rooms-btn"
-                  onClick={() => setConfirmDeleteAll(true)}
-                  className="iphone-glass-btn iphone-glass-btn-danger px-3 py-1.5 rounded-xl text-xs font-semibold text-rose-100 inline-flex items-center gap-1.5"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  <span>Delete All ({deletableCount})</span>
-                </button>
-              )
-            )}
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Close all rooms directory"
-              data-testid="mod-rooms-close-btn"
-              className="w-9 h-9 rounded-xl flex items-center justify-center text-[#9eb6a0] hover:text-white hover:bg-[#163322] transition-colors shrink-0"
-            >
-              <X className="w-5 h-5" />
-            </button>
-          </div>
-        </div>
+          {deletingAll ? 'Deleting...' : 'Yes'}
+        </button>
+        <button
+          type="button"
+          onClick={() => setConfirmDeleteAll(false)}
+          className="px-2 py-1 rounded-lg text-[11px] font-semibold bg-white/10 hover:bg-white/20 text-white"
+        >
+          No
+        </button>
+      </div>
+    ) : (
+      <button
+        type="button"
+        data-testid="delete-all-created-rooms-btn"
+        onClick={() => setConfirmDeleteAll(true)}
+        className="iphone-glass-btn iphone-glass-btn-danger px-3 py-1.5 rounded-xl text-xs font-semibold text-rose-100 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+      >
+        <Trash2 className="w-3.5 h-3.5" />
+        <span>Delete All ({deletableCount})</span>
+      </button>
+    )
+  ) : null;
+
+  const bodyContent = (
+    <>
 
         {/* Summary metrics */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-px bg-[#309C48]/25 border-b border-[#309C48]/30 shrink-0">
@@ -322,6 +280,7 @@ export function ModRoomsModal({
                 </button>
               );
             })}
+            {embedded && deleteAllControl}
           </div>
         </div>
 
@@ -499,6 +458,65 @@ export function ModRoomsModal({
             </ul>
           )}
         </div>
+    </>
+  );
+
+  if (embedded) {
+    return (
+      <div className="flex-1 min-h-0 flex flex-col" data-testid="mod-rooms-embedded">
+        {bodyContent}
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6"
+      onClick={onClose}
+      role="presentation"
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="mod-rooms-modal-title"
+        data-testid="mod-rooms-modal"
+        className="ios-liquid-panel ios-spring-pop w-full max-w-3xl max-h-[86vh] flex flex-col rounded-2xl border border-purple-400/35 shadow-2xl overflow-hidden text-[#eef5ec]"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div
+          className="px-5 py-4 border-b border-purple-400/30 flex flex-wrap items-center justify-between gap-3 shrink-0"
+          style={{
+            background:
+              'linear-gradient(135deg, rgba(36, 16, 62, 0.85) 0%, rgba(13, 31, 20, 0.92) 100%)',
+          }}
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-xl bg-purple-500/20 border border-purple-400/45 flex items-center justify-center shrink-0">
+              <Shield className="w-5 h-5 text-[#9CFC33]" />
+            </div>
+            <div className="min-w-0">
+              <h2 id="mod-rooms-modal-title" className="text-base font-bold text-[#eef5ec] truncate">
+                All Created Rooms
+              </h2>
+              <p className="text-xs text-[#b8a8d8] truncate">
+                Owner directory across every created server and direct message
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            {deleteAllControl}
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close all rooms directory"
+              data-testid="mod-rooms-close-btn"
+              className="w-9 h-9 rounded-xl flex items-center justify-center text-[#9eb6a0] hover:text-white hover:bg-[#163322] transition-colors shrink-0"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+        </div>
+        {bodyContent}
       </div>
     </div>
   );

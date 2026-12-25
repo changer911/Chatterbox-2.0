@@ -16,25 +16,31 @@ import { ChannelListPanel } from '@/components/ChannelListPanel';
 import { VoiceChannelView } from '@/components/VoiceChannelView';
 import { CallUI } from '@/components/CallUI';
 import { DMHub } from '@/components/DMHub';
-import { ModRoomsModal } from '@/components/ModRoomsModal';
+import { OwnerHubModal } from '@/components/OwnerHubModal';
 import { ProfileEditor } from '@/components/ProfileEditor';
-import { OwnerControlsModal } from '@/components/OwnerControlsModal';
 import { GiftDopesModal } from '@/components/GiftDopesModal';
-import { AvatarCreator3D } from '@/components/AvatarCreator3D';
-import { MusicHubView, MiniMusicDock } from '@/components/MusicHubView';
+import { MiniMusicDock } from '@/components/MusicHubView';
 import { ChatbotsHubView } from '@/components/ChatbotsHubView';
-import { GamesHubView } from '@/components/GamesHubView';
-import { HolidayHubView } from '@/components/holiday/HolidayHubView';
-import { PhoneBridgeView } from '@/components/PhoneBridgeView';
+import { ExtrasHubView } from '@/components/ExtrasHubView';
 import { loadSavedMusic, saveMusicList, type MusicItem } from '@/lib/musicHub';
+import {
+  getNotificationsBadgeCount,
+  type ExtrasHubTab,
+  type MediaHubTab,
+  type OwnerHubTab,
+  type ProfileEditorTab,
+} from '@/lib/navigationHub';
 import { DoomsdayIntro } from '@/components/doomsday/DoomsdayIntro';
 import {
   SnowfallOverlay,
+  ChristmasSnowflakeTrail,
   HolidayLightsBurst,
   MidnightFireworksBurst,
-  GiftDropRibbonBurst,
   SnowflakeRoomTransition,
 } from '@/components/holiday/HolidayEffects';
+import { SantaSleighFlyby } from '@/components/holiday/SantaSleighFlyby';
+import { SantaHoHoTransition } from '@/components/holiday/SantaHoHoTransition';
+import { ChristmasTreeGrowAnimation } from '@/components/holiday/ChristmasTreeGrowAnimation';
 import { DynamicIsland } from '@/components/doomsday/DynamicIsland';
 import { AdminAbuseDiscoOverlay } from '@/components/doomsday/AdminAbuseDiscoOverlay';
 import {
@@ -80,13 +86,11 @@ function App() {
     fetchAllProfiles,
   } = useAuth();
   const [storeOpen, setStoreOpen] = useState(false);
-  const [shortsOpen, setShortsOpen] = useState(false);
-  const [avatarStudioOpen, setAvatarStudioOpen] = useState(false);
-  const [musicOpen, setMusicOpen] = useState(false);
+  const [mediaOpen, setMediaOpen] = useState(false);
+  const [mediaHubTab, setMediaHubTab] = useState<MediaHubTab>('shorts');
   const [botsOpen, setBotsOpen] = useState(false);
-  const [gamesOpen, setGamesOpen] = useState(false);
-  const [holidayOpen, setHolidayOpen] = useState(false);
-  const [bridgeOpen, setBridgeOpen] = useState(false);
+  const [extrasOpen, setExtrasOpen] = useState(false);
+  const [extrasHubTab, setExtrasHubTab] = useState<ExtrasHubTab>('games');
   const [snowEnabled, setSnowEnabled] = useState(true);
   const [bridgeUnread, setBridgeUnread] = useState(0);
   const [currentTrack, setCurrentTrack] = useState<MusicItem | null>(null);
@@ -97,7 +101,7 @@ function App() {
     profile?.id ?? null,
     rooms.activeRoom?.id ?? null,
     subRooms.activeSubRoomId,
-    storeOpen || shortsOpen || avatarStudioOpen || musicOpen || botsOpen || gamesOpen || holidayOpen || bridgeOpen,
+    storeOpen || mediaOpen || botsOpen || extrasOpen,
   );
   const voiceChannel = useVoiceChannel({
     profileId: profile?.id ?? null,
@@ -121,9 +125,10 @@ function App() {
   }>({ recording: false, duration: 0 });
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [dmHubOpen, setDmHubOpen] = useState(false);
-  const [modRoomsOpen, setModRoomsOpen] = useState(false);
+  const [ownerHubOpen, setOwnerHubOpen] = useState(false);
+  const [ownerHubTab, setOwnerHubTab] = useState<OwnerHubTab>('abuse');
   const [profileEditorOpen, setProfileEditorOpen] = useState(false);
-  const [ownerControlsOpen, setOwnerControlsOpen] = useState(false);
+  const [profileEditorTab, setProfileEditorTab] = useState<ProfileEditorTab>('profile');
   const [giftDopesOpen, setGiftDopesOpen] = useState(false);
   const [giftRecipientId, setGiftRecipientId] = useState<string | null>(null);
   const [onlineUsers] = useState<PresenceUser[]>([]);
@@ -134,9 +139,14 @@ function App() {
   const [hammerEnabled, setHammerEnabled] = useState(true);
   const [hammerStrikeId, setHammerStrikeId] = useState(0);
   const [doomDeleteStrikeId, setDoomDeleteStrikeId] = useState(0);
+  const [imageTreeGrowId, setImageTreeGrowId] = useState(0);
   const [doomShaking, setDoomShaking] = useState(false);
   const [shieldRollId, setShieldRollId] = useState(0);
   const [timeStoneTransition, setTimeStoneTransition] = useState<{
+    key: number;
+    roomLabel: string;
+  } | null>(null);
+  const [santaRoomTransition, setSantaRoomTransition] = useState<{
     key: number;
     roomLabel: string;
   } | null>(null);
@@ -318,6 +328,11 @@ function App() {
     }, 520);
   }, [disableDoomsdayAnimations]);
 
+  const triggerImageDeleteTree = useCallback(() => {
+    if (disableDoomsdayAnimations) return;
+    setImageTreeGrowId((n) => n + 1);
+  }, [disableDoomsdayAnimations]);
+
   const triggerShieldRoll = useCallback(() => {
     if (disableDoomsdayAnimations) return;
     setShieldRollId((n) => n + 1);
@@ -326,6 +341,11 @@ function App() {
   const triggerAgamotto = useCallback((roomLabel: string) => {
     if (disableDoomsdayAnimations) return;
     setTimeStoneTransition({ key: Date.now(), roomLabel });
+  }, [disableDoomsdayAnimations]);
+
+  const triggerSantaRoomSwitch = useCallback((roomLabel: string) => {
+    if (disableDoomsdayAnimations) return;
+    setSantaRoomTransition({ key: Date.now(), roomLabel });
   }, [disableDoomsdayAnimations]);
 
   const handleMessageSentForDopes = useCallback(async () => {
@@ -343,28 +363,23 @@ function App() {
 
   const closeAllHubs = useCallback(() => {
     setStoreOpen(false);
-    setShortsOpen(false);
-    setAvatarStudioOpen(false);
-    setMusicOpen(false);
+    setMediaOpen(false);
     setBotsOpen(false);
-    setGamesOpen(false);
-    setHolidayOpen(false);
-    setBridgeOpen(false);
+    setExtrasOpen(false);
   }, []);
 
-  const anyHubOpen =
-    storeOpen || shortsOpen || avatarStudioOpen || musicOpen || botsOpen || gamesOpen || holidayOpen || bridgeOpen;
+  const anyHubOpen = storeOpen || mediaOpen || botsOpen || extrasOpen;
 
   const handleSelectRoom = useCallback(
     (room: Room) => {
       closeAllHubs();
       if (rooms.activeRoom?.id !== room.id || anyHubOpen) {
-        triggerAgamotto(room.name);
+        triggerSantaRoomSwitch(room.name);
       }
       rooms.selectRoom(room);
       notifications.markRoomRead(room.id);
     },
-    [rooms, notifications, anyHubOpen, closeAllHubs, triggerAgamotto],
+    [rooms, notifications, anyHubOpen, closeAllHubs, triggerSantaRoomSwitch],
   );
 
   const handleSelectSubRoom = useCallback(
@@ -397,37 +412,58 @@ function App() {
 
   const handleOpenShorts = useCallback(
     (videoId?: string) => {
-      if (!shortsOpen) {
-        triggerAgamotto('YT Shorts');
+      if (!mediaOpen) {
+        triggerAgamotto('Media');
       }
       if (videoId) {
         setInitialShortVideoId(videoId);
       }
       closeAllHubs();
-      setShortsOpen(true);
+      setMediaHubTab('shorts');
+      setMediaOpen(true);
       setSidebarOpen(false);
     },
-    [shortsOpen, closeAllHubs, triggerAgamotto],
+    [mediaOpen, closeAllHubs, triggerAgamotto],
   );
 
   const handleCloseShorts = useCallback(() => {
-    if (shortsOpen) {
+    if (mediaOpen) {
       triggerAgamotto(rooms.activeRoom?.name ?? 'Chat');
     }
-    setShortsOpen(false);
-  }, [shortsOpen, rooms.activeRoom?.name, triggerAgamotto]);
+    setMediaOpen(false);
+  }, [mediaOpen, rooms.activeRoom?.name, triggerAgamotto]);
+
+  const handleOpenProfile = useCallback((tab: ProfileEditorTab = 'profile') => {
+    setProfileEditorTab(tab);
+    setProfileEditorOpen(true);
+  }, []);
+
+  const handleOpenOwnerHub = useCallback((tab: OwnerHubTab = 'abuse') => {
+    setOwnerHubTab(tab);
+    setOwnerHubOpen(true);
+  }, []);
+
+  const handleOpenExtras = useCallback(
+    (tab?: ExtrasHubTab) => {
+      closeAllHubs();
+      if (tab) setExtrasHubTab(tab);
+      setExtrasOpen(true);
+      setSidebarOpen(false);
+    },
+    [closeAllHubs],
+  );
 
   const handleNavigateToSharedTarget = useCallback(
     (targetRoom: Room, targetSubRoomId: string | null) => {
       closeAllHubs();
-      triggerAgamotto(targetRoom.name);
+      triggerSantaRoomSwitch(targetRoom.name);
       rooms.selectRoom(targetRoom);
       if (targetSubRoomId && rooms.activeRoom?.id === targetRoom.id) {
         subRooms.setActiveSubRoomId(targetSubRoomId);
       }
       notifications.markRoomRead(targetRoom.id);
     },
-    [rooms, subRooms, notifications, closeAllHubs, triggerAgamotto],
+    [rooms, subRooms, notifications, closeAllHubs, triggerSantaRoomSwitch],
   );
 
   const handleOpenIncomingRoom = useCallback(
@@ -509,7 +545,7 @@ function App() {
     <div
       className={`min-h-screen h-screen relative overflow-hidden flex flex-col ${
         doomShaking && !disableDoomsdayAnimations ? 'animate-doom-screen-shake' : ''
-      } ${disableDoomsdayAnimations ? 'no-doomsday-animations' : ''} ${
+      } ${disableDoomsdayAnimations ? 'no-doomsday-animations' : 'christmas-sweater-cursor'} ${
         adminAbuse.status.phase === 'active' ? 'admin-abuse-active' : ''
       }`}
       style={{
@@ -530,6 +566,9 @@ function App() {
       {/* Ambient Christmas & New Year snowfall overlay */}
       <SnowfallOverlay disabled={disableDoomsdayAnimations || !snowEnabled} />
 
+      {/* Realistic crystalline snowflake cursor trail */}
+      <ChristmasSnowflakeTrail disabled={disableDoomsdayAnimations || !snowEnabled} />
+
       {/* Festive holiday chat-triggered effects */}
       {!disableDoomsdayAnimations && hammerStrikeId > 0 && (
         <HolidayLightsBurst
@@ -543,9 +582,15 @@ function App() {
           onComplete={() => setDoomDeleteStrikeId(0)}
         />
       )}
+      {!disableDoomsdayAnimations && imageTreeGrowId > 0 && (
+        <ChristmasTreeGrowAnimation
+          key={`tree-grow-${imageTreeGrowId}`}
+          onComplete={() => setImageTreeGrowId(0)}
+        />
+      )}
       {!disableDoomsdayAnimations && shieldRollId > 0 && (
-        <GiftDropRibbonBurst
-          key={`ribbon-${shieldRollId}`}
+        <SantaSleighFlyby
+          key={`sleigh-${shieldRollId}`}
           onComplete={() => setShieldRollId(0)}
         />
       )}
@@ -554,6 +599,14 @@ function App() {
           key={`snow-tx-${timeStoneTransition.key}`}
           roomName={timeStoneTransition.roomLabel}
           onComplete={() => setTimeStoneTransition(null)}
+        />
+      )}
+      {!disableDoomsdayAnimations && santaRoomTransition && (
+        <SantaHoHoTransition
+          key={`santa-hoho-${santaRoomTransition.key}`}
+          roomName={santaRoomTransition.roomLabel}
+          soundEnabled={notifications.soundEnabled}
+          onComplete={() => setSantaRoomTransition(null)}
         />
       )}
 
@@ -592,53 +645,26 @@ function App() {
           <RoomIconBar
             rooms={visibleSidebarRooms.filter((r) => r.dm_participant_a === null)}
             activeRoom={activeRoom && !isDM && !anyHubOpen ? activeRoom : null}
-            dmActive={isDM && !anyHubOpen}
             storeOpen={storeOpen}
-            shortsOpen={shortsOpen}
-            avatarStudioOpen={avatarStudioOpen}
-            musicOpen={musicOpen}
-            botsOpen={botsOpen}
-            gamesOpen={gamesOpen}
-            holidayOpen={holidayOpen}
-            bridgeOpen={bridgeOpen}
-            bridgeUnread={bridgeUnread}
+            mediaOpen={mediaOpen}
+            extrasOpen={extrasOpen}
+            extrasBadgeCount={bridgeUnread}
             profile={profile}
             isOwnerUser={isOwnerUser}
             allRoomsCount={rooms.rooms.length}
-            pendingRequests={friends.incomingRequests.length}
+            notificationsBadgeCount={getNotificationsBadgeCount({
+              pendingRequests: friends.incomingRequests.length,
+              unreadMap: notifications.unread,
+              inviteCount: rooms.invites.filter((i) => i.room).length,
+            })}
             adminAbuseActive={adminAbuse.status.phase === 'active'}
             onSelectRoom={handleSelectRoom}
-            onOpenDMHub={() => setDmHubOpen(true)}
             onOpenStore={handleOpenStore}
-            onOpenAvatarStudio={() => {
-              closeAllHubs();
-              setAvatarStudioOpen(true);
-            }}
-            onOpenMusic={() => {
-              closeAllHubs();
-              setMusicOpen(true);
-            }}
-            onOpenBots={() => {
-              closeAllHubs();
-              setBotsOpen(true);
-            }}
-            onOpenGames={() => {
-              closeAllHubs();
-              setGamesOpen(true);
-            }}
-            onOpenHoliday={() => {
-              closeAllHubs();
-              setHolidayOpen(true);
-            }}
-            onOpenBridge={() => {
-              closeAllHubs();
-              setBridgeOpen(true);
-            }}
-            onOpenShorts={() => handleOpenShorts()}
-            onOpenProfile={() => setProfileEditorOpen(true)}
+            onOpenMedia={() => handleOpenShorts()}
+            onOpenExtras={() => handleOpenExtras()}
+            onOpenProfile={() => handleOpenProfile('profile')}
             onOpenNotifications={() => setDmHubOpen(true)}
-            onOpenModRooms={() => setModRoomsOpen(true)}
-            onOpenOwnerControls={() => setOwnerControlsOpen(true)}
+            onOpenOwnerHub={() => handleOpenOwnerHub('abuse')}
             open={sidebarOpen}
             onClose={() => setSidebarOpen(false)}
           />
@@ -651,7 +677,7 @@ function App() {
             subRooms={subRooms.subRooms}
             activeSubRoomId={subRooms.activeSubRoomId}
             storeOpen={storeOpen}
-            shortsOpen={shortsOpen}
+            shortsOpen={mediaOpen}
             onOpenStore={handleOpenStore}
             onOpenShorts={() => handleOpenShorts()}
             onSelectSubRoom={handleSelectSubRoom}
@@ -676,15 +702,14 @@ function App() {
             onSendInvite={rooms.sendInvite}
             onStartDM={rooms.startDM}
             onDeleteRoom={rooms.deleteRoom}
-            onUploadAvatar={uploadAvatar}
             onChangeUsername={changeUsername}
             onChangePassword={changePassword}
             onChangeDisplayName={changeDisplayName}
             onStartCall={call.startCall}
-            onOpenProfileEditor={() => setProfileEditorOpen(true)}
+            onOpenProfileEditor={() => handleOpenProfile('profile')}
+            onOpenAvatarStudio={() => handleOpenProfile('avatar')}
             allRoomsCount={rooms.rooms.length}
-            onOpenModRooms={() => setModRoomsOpen(true)}
-            onOpenOwnerControls={() => setOwnerControlsOpen(true)}
+            onOpenOwnerControls={() => handleOpenOwnerHub('abuse')}
             onOpenGiftDopes={() => {
               setGiftRecipientId(null);
               setGiftDopesOpen(true);
@@ -740,13 +765,17 @@ function App() {
             )}
 
             <div className="flex-1 flex min-w-0 min-h-0">
-              {holidayOpen ? (
-                <HolidayHubView
+              {extrasOpen ? (
+                <ExtrasHubView
+                  activeTab={extrasHubTab}
+                  onTabChange={setExtrasHubTab}
+                  onBackToChat={() => setExtrasOpen(false)}
                   userId={profile.id}
                   isOwnerUser={isOwnerUser}
                   dopes={profile.dopes ?? 0}
+                  gamePassExpiresAt={profile.game_pass_expires_at ?? null}
+                  onPurchaseGamePass={purchaseGamePass}
                   snowEnabled={snowEnabled}
-                  activeRoomName={activeRoom ? (isDM ? activeRoom.name : `#${activeSubRoom?.name || activeRoom.name}`) : null}
                   onToggleSnow={() => setSnowEnabled((v) => !v)}
                   onTriggerFireworks={() => {
                     if (!disableDoomsdayAnimations) {
@@ -754,26 +783,10 @@ function App() {
                     }
                   }}
                   onDopesUpdated={setLocalDopes}
-                  onShareTextToChat={activeRoom ? handleShareBotTextToChat : undefined}
-                  onBackToChat={() => setHolidayOpen(false)}
-                />
-              ) : bridgeOpen ? (
-                <PhoneBridgeView
-                  activeRoomName={activeRoom ? (isDM ? activeRoom.name : `#${activeSubRoom?.name || activeRoom.name}`) : null}
-                  onShareTextToChat={activeRoom ? handleShareBotTextToChat : undefined}
+                  bridgeUnread={bridgeUnread}
                   onUnreadCountChange={setBridgeUnread}
-                  onBackToChat={() => setBridgeOpen(false)}
-                />
-              ) : gamesOpen ? (
-                <GamesHubView
-                  userId={profile.id}
-                  isOwnerUser={isOwnerUser}
-                  dopes={profile.dopes ?? 0}
-                  gamePassExpiresAt={profile.game_pass_expires_at ?? null}
-                  onPurchaseGamePass={purchaseGamePass}
                   activeRoomName={activeRoom ? (isDM ? activeRoom.name : `#${activeSubRoom?.name || activeRoom.name}`) : null}
                   onShareTextToChat={activeRoom ? handleShareBotTextToChat : undefined}
-                  onBackToChat={() => setGamesOpen(false)}
                 />
               ) : botsOpen ? (
                 <ChatbotsHubView
@@ -782,25 +795,7 @@ function App() {
                   onShareTextToChat={activeRoom ? handleShareBotTextToChat : undefined}
                   onBackToChat={() => setBotsOpen(false)}
                 />
-              ) : musicOpen ? (
-                <MusicHubView
-                  currentTrack={currentTrack}
-                  savedTracks={savedTracks}
-                  onPlayTrack={setCurrentTrack}
-                  onToggleSave={handleToggleSaveTrack}
-                  onShareToChat={activeRoom ? handleShareTrackToChat : undefined}
-                  onMinimizeToChat={() => setMusicOpen(false)}
-                  onCloseTrack={() => setCurrentTrack(null)}
-                />
-              ) : avatarStudioOpen ? (
-                <AvatarCreator3D
-                  profile={profile}
-                  onBuyAvatarItem={buyAvatarItem}
-                  onSaveAvatarConfig={saveAvatarConfig}
-                  onUploadAvatarSnapshot={uploadAvatar}
-                  onBack={() => setAvatarStudioOpen(false)}
-                />
-              ) : activeRoom || storeOpen || shortsOpen ? (
+              ) : activeRoom || storeOpen || mediaOpen ? (
                 isVoiceActive && activeRoom && activeSubRoom ? (
                   <VoiceChannelView
                     channelName={activeSubRoom.name}
@@ -846,7 +841,15 @@ function App() {
                     isOwnerUser={isOwnerUser}
                     canModerateUser={canModerateUser}
                     storeOpen={storeOpen}
-                    shortsOpen={shortsOpen}
+                    shortsOpen={mediaOpen}
+                    mediaHubTab={mediaHubTab}
+                    onMediaHubTabChange={setMediaHubTab}
+                    currentTrack={currentTrack}
+                    savedTracks={savedTracks}
+                    onPlayTrack={setCurrentTrack}
+                    onToggleSaveTrack={handleToggleSaveTrack}
+                    onShareTrackToChat={activeRoom ? handleShareTrackToChat : undefined}
+                    onCloseTrack={() => setCurrentTrack(null)}
                     initialShortVideoId={initialShortVideoId}
                     onClearInitialShortVideo={() => setInitialShortVideoId(null)}
                     hammerEnabled={hammerEnabled}
@@ -854,10 +857,7 @@ function App() {
                     onToggleHammer={() => setHammerEnabled((v) => !v)}
                     onReplayIntro={() => setShowIntro(true)}
                     onOpenStore={handleOpenStore}
-                    onOpenAvatarStudio={() => {
-                      closeAllHubs();
-                      setAvatarStudioOpen(true);
-                    }}
+                    onOpenAvatarStudio={() => handleOpenProfile('avatar')}
                     onOpenBots={() => {
                       closeAllHubs();
                       setBotsOpen(true);
@@ -869,6 +869,7 @@ function App() {
                     onBuyOrToggleDesign={buyOrToggleDesign}
                     onTriggerMjolnir={triggerMjolnir}
                     onTriggerDoomDelete={triggerDoomDelete}
+                    onTriggerImageDeleteTree={triggerImageDeleteTree}
                     onTriggerShieldRoll={triggerShieldRoll}
                     onMessageSentForDopes={handleMessageSentForDopes}
                     onSignOut={signOut}
@@ -879,7 +880,7 @@ function App() {
                     onJoinByCode={rooms.joinRoomByCode}
                     onRenameRoom={rooms.renameRoom}
                     onUpdateServerIcon={rooms.updateServerIcon}
-                    onOpenProfileEditor={() => setProfileEditorOpen(true)}
+                    onOpenProfileEditor={() => handleOpenProfile('profile')}
                     onOpenGiftDopes={(targetId) => {
                       setGiftRecipientId(targetId ?? null);
                       setGiftDopesOpen(true);
@@ -901,6 +902,12 @@ function App() {
             onClose={() => setDmHubOpen(false)}
             profile={profile}
             rooms={rooms.personalRooms}
+            invites={rooms.invites}
+            unread={notifications.unread}
+            bridgeUnread={bridgeUnread}
+            onAcceptInvite={rooms.acceptInvite}
+            onDeclineInvite={rooms.declineInvite}
+            onOpenPhoneBridge={() => handleOpenExtras('phone')}
             friends={friends.friends}
             incomingRequests={friends.incomingRequests}
             outgoingRequests={friends.outgoingRequests}
@@ -917,21 +924,11 @@ function App() {
             onStartCall={call.startCall}
           />
 
-          <ModRoomsModal
-            open={isOwnerUser && modRoomsOpen}
-            onClose={() => setModRoomsOpen(false)}
-            currentProfile={profile}
-            rooms={rooms.rooms}
-            joinedRoomIds={rooms.joinedRoomIds}
-            activeRoomId={activeRoom?.id ?? null}
-            onSelectRoom={handleSelectRoom}
-            onDeleteRoom={rooms.deleteRoom}
-            onDeleteAllCreatedRooms={rooms.deleteAllCreatedRooms}
-          />
-
-          <OwnerControlsModal
-            open={isOwnerUser && ownerControlsOpen}
-            onClose={() => setOwnerControlsOpen(false)}
+          <OwnerHubModal
+            open={isOwnerUser && ownerHubOpen}
+            activeTab={ownerHubTab}
+            onTabChange={setOwnerHubTab}
+            onClose={() => setOwnerHubOpen(false)}
             currentProfile={profile}
             adminAbuseStatus={adminAbuse.status}
             onScheduleAdminAbuse={adminAbuse.scheduleAdminAbuse}
@@ -940,6 +937,12 @@ function App() {
             onClearBroadcast={adminAbuse.clearBroadcast}
             onFetchUsers={fetchAllProfiles}
             onSetUserRole={setUserRole}
+            rooms={rooms.rooms}
+            joinedRoomIds={rooms.joinedRoomIds}
+            activeRoomId={activeRoom?.id ?? null}
+            onSelectRoom={handleSelectRoom}
+            onDeleteRoom={rooms.deleteRoom}
+            onDeleteAllCreatedRooms={rooms.deleteAllCreatedRooms}
           />
 
           <GiftDopesModal
@@ -961,6 +964,7 @@ function App() {
 
           <ProfileEditor
             open={profileEditorOpen}
+            initialTab={profileEditorTab}
             onClose={() => setProfileEditorOpen(false)}
             profile={profile}
             onUploadAvatar={uploadAvatar}
@@ -968,6 +972,8 @@ function App() {
             onUpdateBgDesign={updateBgDesign}
             onUpdateProfile={updateProfile}
             onChangePassword={changePasswordWithCurrent}
+            onBuyAvatarItem={buyAvatarItem}
+            onSaveAvatarConfig={saveAvatarConfig}
           />
 
           <CallUI
@@ -999,12 +1005,13 @@ function App() {
             onClearError={call.clearCallError}
           />
 
-          {currentTrack && !musicOpen && (
+          {currentTrack && !(mediaOpen && mediaHubTab === 'music') && (
             <MiniMusicDock
               track={currentTrack}
               onExpand={() => {
                 closeAllHubs();
-                setMusicOpen(true);
+                setMediaHubTab('music');
+                setMediaOpen(true);
               }}
               onClose={() => setCurrentTrack(null)}
             />

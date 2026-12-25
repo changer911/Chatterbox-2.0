@@ -45,6 +45,7 @@ interface AvatarCreator3DProps {
   }>;
   onUploadAvatarSnapshot?: (file: File) => Promise<string | null>;
   onBack: () => void;
+  embedded?: boolean;
 }
 
 function dataUrlToFile(dataUrl: string, filename: string): File {
@@ -65,6 +66,7 @@ export function AvatarCreator3D({
   onSaveAvatarConfig,
   onUploadAvatarSnapshot,
   onBack,
+  embedded = false,
 }: AvatarCreator3DProps) {
   const isOwner = isOwnerProfile(profile);
   const dopes = profile.dopes ?? 0;
@@ -230,15 +232,17 @@ export function AvatarCreator3D({
       <div ref={mountRef} className="absolute inset-0 w-full h-full" />
 
       {/* Top-Left Minimal Studio Badge */}
-      <div className="absolute top-4 left-4 z-20 flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          onClick={onBack}
-          className="h-9 px-3 rounded-xl bg-[#0f1f18]/92 hover:bg-[#193528] border border-emerald-400/30 text-[#eef5ec] text-xs font-semibold flex items-center gap-1.5 shadow-lg transition-colors cursor-pointer"
-        >
-          <ArrowLeft className="w-3.5 h-3.5" />
-          <span>Back</span>
-        </button>
+      <div className="absolute top-3 left-3 z-20 flex flex-wrap items-center gap-2">
+        {!embedded && (
+          <button
+            type="button"
+            onClick={onBack}
+            className="h-9 px-3 rounded-xl bg-[#0f1f18]/92 hover:bg-[#193528] border border-emerald-400/30 text-[#eef5ec] text-xs font-semibold flex items-center gap-1.5 shadow-lg transition-colors cursor-pointer"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>Back</span>
+          </button>
+        )}
 
         <div className="h-9 px-3 rounded-xl bg-[#0f1f18]/92 border border-emerald-400/25 flex items-center gap-2 shadow-lg">
           <Sparkles className="w-3.5 h-3.5 text-[#9cfc33]" />
@@ -332,7 +336,7 @@ export function AvatarCreator3D({
 
       {/* Collapsible Unified Bottom Control Dock */}
       <div
-        className={`fixed md:absolute left-1/2 -translate-x-1/2 bottom-4 z-20 w-[min(920px,94vw)] transition-transform duration-300 ${
+        className={`${embedded ? 'absolute' : 'fixed md:absolute'} left-1/2 -translate-x-1/2 bottom-3 z-20 w-[min(900px,96%)] transition-transform duration-300 ${
           dockOpen ? 'translate-y-0' : 'translate-y-[calc(100%-34px)]'
         }`}
       >

@@ -228,6 +228,19 @@ export const STORE_DESIGNS: StoreDesign[] = [
     borderGlow: 'rgba(192, 132, 252, 0.95)',
   },
   {
+    id: 'island-christmas-stockings',
+    name: 'Christmas Stockings',
+    category: 'Dynamic Island',
+    slot: 'island',
+    price: 110,
+    tag: 'CHRISTMAS SPECIAL',
+    description:
+      'Brushed matte-black Christmas Special Dynamic Island strung with four striped & snowflake stockings, golden jingle bells, and a smiling Santa-hat star.',
+    accent:
+      'radial-gradient(circle at 50% 44%, rgba(186, 194, 255, 0.56) 0%, rgba(124, 134, 232, 0.42) 56%, rgba(62, 68, 146, 0.62) 100%)',
+    borderGlow: 'rgba(248, 113, 113, 0.92)',
+  },
+  {
     id: 'nameplate-cat-beans',
     name: 'Cat Beans',
     category: 'Name Tag',

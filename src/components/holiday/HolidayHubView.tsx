@@ -56,6 +56,7 @@ interface HolidayHubViewProps {
   onDopesUpdated: (nextDopes: number) => void;
   onShareTextToChat?: (text: string) => Promise<void>;
   onBackToChat: () => void;
+  embedded?: boolean;
 }
 
 const CATEGORY_LABELS: Record<HolidayWishCategory, string> = {
@@ -122,6 +123,7 @@ export function HolidayHubView({
   onDopesUpdated,
   onShareTextToChat,
   onBackToChat,
+  embedded = false,
 }: HolidayHubViewProps) {
   const [countdown, setCountdown] = useState(() => getCountdown());
   const [wishes, setWishes] = useState<HolidayWish[]>([]);
@@ -347,19 +349,21 @@ export function HolidayHubView({
   return (
     <div
       data-testid="holiday-hub-view"
-      className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden rounded-none md:rounded-2xl border border-[#f6d365]/25 bg-[#06140e]/85 backdrop-blur-md"
+      className={`flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden bg-[#06140e]/85 backdrop-blur-md ${embedded ? '' : 'rounded-none md:rounded-2xl border border-[#f6d365]/25'}`}
     >
       {/* Header */}
       <header className="shrink-0 flex items-center justify-between gap-3 px-4 sm:px-6 py-3.5 border-b border-white/10 bg-[#05120c]/75">
         <div className="flex items-center gap-3 min-w-0">
-          <button
-            type="button"
-            onClick={onBackToChat}
-            className="w-9 h-9 rounded-xl flex items-center justify-center text-[#a7f3d0] hover:text-white hover:bg-white/10 transition-colors shrink-0 cursor-pointer"
-            aria-label="Back to chat"
-          >
-            <ArrowLeft className="w-4 h-4" />
-          </button>
+          {!embedded && (
+            <button
+              type="button"
+              onClick={onBackToChat}
+              className="w-9 h-9 rounded-xl flex items-center justify-center text-[#a7f3d0] hover:text-white hover:bg-white/10 transition-colors shrink-0 cursor-pointer"
+              aria-label="Back to chat"
+            >
+              <ArrowLeft className="w-4 h-4" />
+            </button>
+          )}
           <div className="min-w-0">
             <h1 className="text-base sm:text-lg font-bold text-[#fef3c7] truncate">
               Doomsday Christmas New Year Hub
